@@ -1,11 +1,13 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { baseApi } from './api';
+import authReducer from './authSlice';
 import uiReducer from './uiSlice';
 
 export function makeStore() {
   return configureStore({
     reducer: {
       [baseApi.reducerPath]: baseApi.reducer,
+      auth: authReducer,
       ui: uiReducer,
     },
     middleware: (getDefaultMiddleware) =>

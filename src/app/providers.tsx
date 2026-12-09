@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Provider } from 'react-redux';
+import { AuthProvider } from '@/components/providers/AuthProvider';
 import { PwaProvider } from '@/components/providers/PwaProvider';
 import { SocketProvider } from '@/components/providers/SocketProvider';
 import { StorageSyncProvider } from '@/components/providers/StorageSyncProvider';
@@ -16,7 +17,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <I18nProvider>
         <StorageSyncProvider>
           <PwaProvider>
-            <SocketProvider>{children}</SocketProvider>
+            <AuthProvider>
+              <SocketProvider>{children}</SocketProvider>
+            </AuthProvider>
           </PwaProvider>
         </StorageSyncProvider>
       </I18nProvider>

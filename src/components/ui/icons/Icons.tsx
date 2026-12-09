@@ -5,7 +5,10 @@ import {
   FiChevronRight,
   FiClock,
   FiCpu,
+  FiEye,
+  FiEyeOff,
   FiList,
+  FiLogOut,
   FiMenu,
   FiMonitor,
   FiPlus,
@@ -75,6 +78,18 @@ export function PlusIcon({ size = 16 }: { size?: number }) {
 
 export function CloseIcon({ size = 16 }: { size?: number }) {
   return <FiX size={size} aria-hidden="true" />;
+}
+
+export function LogOutIcon({ size = 16 }: { size?: number }) {
+  return <FiLogOut size={size} aria-hidden="true" />;
+}
+
+export function EyeIcon({ size = 16 }: { size?: number }) {
+  return <FiEye size={size} aria-hidden="true" />;
+}
+
+export function EyeOffIcon({ size = 16 }: { size?: number }) {
+  return <FiEyeOff size={size} aria-hidden="true" />;
 }
 
 export function DeviceThumbIcon({ type }: { type?: string }) {

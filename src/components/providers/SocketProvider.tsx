@@ -5,15 +5,18 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { broadcastAuthEvent } from '@/lib/auth-broadcast';
 import {
   ActiveSessionsEvent,
   getSharedSocket,
   InventoryChangedEvent,
 } from '@/lib/socket';
-import { baseApi } from '@/store/api';
-import { useAppDispatch } from '@/store/hooks';
+import { baseApi, refreshSessionSingleFlight } from '@/store/api';
+import { clearAuth } from '@/store/authSlice';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
 export type SocketConnectionStatus =
   | 'connecting'
@@ -27,18 +30,38 @@ interface SocketContextValue {
 
 const SocketContext = createContext<SocketContextValue>({
   activeSessions: null,
-  status: 'connecting',
+  status: 'disconnected',
 });
 
 export function SocketProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
+  const accessToken = useAppSelector((state) => state.auth.accessToken);
+  const authStatus = useAppSelector((state) => state.auth.status);
   const [activeSessions, setActiveSessions] = useState<number | null>(null);
-  const [status, setStatus] = useState<SocketConnectionStatus>('connecting');
+  const [status, setStatus] = useState<SocketConnectionStatus>('disconnected');
+  const refreshingSocketRef = useRef(false);
 
   useEffect(() => {
     const socket = getSharedSocket();
+    let timerId: number | undefined;
+
+    if (authStatus !== 'authenticated' || !accessToken) {
+      if (socket.connected) {
+        socket.disconnect();
+      }
+      timerId = window.setTimeout(() => {
+        setActiveSessions(null);
+        setStatus('disconnected');
+      }, 0);
+      return () => {
+        if (timerId !== undefined) {
+          window.clearTimeout(timerId);
+        }
+      };
+    }
 
     const handleConnect = () => {
+      refreshingSocketRef.current = false;
       setStatus('connected');
     };
 
@@ -46,8 +69,22 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       setStatus('disconnected');
     };
 
-    const handleConnectError = () => {
+    const handleConnectError = (error?: Error) => {
       setStatus('disconnected');
+      if (
+        error?.message === 'Unauthorized' &&
+        !refreshingSocketRef.current
+      ) {
+        refreshingSocketRef.current = true;
+        void refreshSessionSingleFlight(dispatch).then((refreshed) => {
+          refreshingSocketRef.current = false;
+          if (!refreshed) {
+            broadcastAuthEvent({ type: 'LOGOUT' });
+            dispatch(clearAuth());
+            dispatch(baseApi.util.resetApiState());
+          }
+        });
+      }
     };
 
     const handleReconnectAttempt = () => {
@@ -85,18 +122,24 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on('activeSessions', handleActiveSessions);
     socket.on('inventoryChanged', handleInventoryChanged);
 
-    let connectedTimerId: number | undefined;
+    socket.auth = { token: accessToken };
+
     if (!socket.connected) {
+      timerId = window.setTimeout(() => {
+        setStatus('connecting');
+      }, 0);
       socket.connect();
     } else {
-      connectedTimerId = window.setTimeout(() => {
-        setStatus('connected');
+      socket.disconnect();
+      timerId = window.setTimeout(() => {
+        setStatus('connecting');
       }, 0);
+      socket.connect();
     }
 
     return () => {
-      if (connectedTimerId !== undefined) {
-        window.clearTimeout(connectedTimerId);
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
       }
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
@@ -106,7 +149,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.off('inventoryChanged', handleInventoryChanged);
       socket.disconnect();
     };
-  }, [dispatch]);
+  }, [accessToken, authStatus, dispatch]);
 
   const value = useMemo(
     () => ({

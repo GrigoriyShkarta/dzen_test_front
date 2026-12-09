@@ -14,11 +14,13 @@ export function NavigationMenu() {
   const pathname = usePathname();
   const dispatch = useAppDispatch();
   const isMobileNavOpen = useAppSelector((state) => state.ui.isMobileNavOpen);
+  const user = useAppSelector((state) => state.auth.user);
   const { t } = useI18n();
 
   const navItems = [
     { href: '/orders', label: t.nav.orders },
     { href: '/products', label: t.nav.products },
+    { href: '/settings', label: t.nav.settings },
   ];
 
   useEffect(() => {
@@ -63,13 +65,26 @@ export function NavigationMenu() {
           <div className={styles['navigation-menu__avatar']} aria-hidden="true">
             <UserAvatarIcon />
           </div>
-          <span
+          <Link
+            href="/settings"
             className={styles['navigation-menu__avatar-badge']}
-            aria-hidden="true"
+            aria-label={t.nav.settingsAriaLabel}
+            onClick={closeMobileNav}
           >
             <SettingsIcon />
-          </span>
+          </Link>
         </div>
+
+        {user && (
+          <div className={styles['navigation-menu__user']}>
+            <span className={styles['navigation-menu__user-name']}>
+              {user.name}
+            </span>
+            <span className={styles['navigation-menu__user-email']}>
+              {user.email}
+            </span>
+          </div>
+        )}
 
         <nav className="w-100">
           <ul className={styles['navigation-menu__list']}>

@@ -4,12 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SocketProvider } from '@/components/providers/SocketProvider';
 import { makeStore } from '@/store';
 import { baseApi } from '@/store/api';
+import { setCredentials } from '@/store/authSlice';
 import { TopMenu } from './TopMenu';
 
 type Listener = (...args: unknown[]) => void;
 
 class MockSocket {
   connected = false;
+  auth: Record<string, unknown> = {};
   private listeners = new Map<string, Set<Listener>>();
   io = {
     on: vi.fn((event: string, listener: Listener) => this.on(event, listener)),
@@ -64,8 +66,34 @@ describe('TopMenu & SocketProvider', () => {
     vi.clearAllMocks();
   });
 
+  it('does not connect Socket.IO while unauthenticated', () => {
+    const store = makeStore();
+
+    render(
+      <Provider store={store}>
+        <SocketProvider>
+          <TopMenu />
+        </SocketProvider>
+      </Provider>,
+    );
+
+    expect(mockSocket.connect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('active-sessions-count')).toHaveTextContent('—');
+  });
+
   it('updates real-time clock, displays Socket.IO activeSessions, and cleans up on unmount', () => {
     const store = makeStore();
+    store.dispatch(
+      setCredentials({
+        accessToken: 'jwt-socket-token',
+        user: {
+          id: 1,
+          email: 'demo@inventory.local',
+          name: 'Demo User',
+          role: 'ADMIN',
+        },
+      }),
+    );
     const clearIntervalSpy = vi.spyOn(window, 'clearInterval');
 
     const { unmount } = render(
@@ -77,6 +105,7 @@ describe('TopMenu & SocketProvider', () => {
     );
 
     expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    expect(mockSocket.auth).toEqual({ token: 'jwt-socket-token' });
     expect(screen.getByTestId('active-sessions-count')).toHaveTextContent('—');
 
     act(() => {
@@ -103,6 +132,17 @@ describe('TopMenu & SocketProvider', () => {
 
   it('invalidates RTK Query cache tags when inventoryChanged event arrives', () => {
     const store = makeStore();
+    store.dispatch(
+      setCredentials({
+        accessToken: 'jwt-socket-token',
+        user: {
+          id: 1,
+          email: 'demo@inventory.local',
+          name: 'Demo User',
+          role: 'ADMIN',
+        },
+      }),
+    );
     const dispatchSpy = vi.spyOn(store, 'dispatch');
     const invalidateSpy = vi.spyOn(baseApi.util, 'invalidateTags');
 

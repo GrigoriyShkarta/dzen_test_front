@@ -24,4 +24,14 @@
       padding: 16px 12px;
     }
   }
+
+  &__auth-main,
+  &__loading-main {
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
 }
