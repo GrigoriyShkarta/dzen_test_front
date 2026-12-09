@@ -1,0 +1,109 @@
+.navigation-menu {
+  width: 200px;
+  flex-shrink: 0;
+  background-color: var(--color-surface);
+  box-shadow: 2px 0 14px rgba(44, 62, 80, 0.06);
+  padding: 36px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 1020;
+
+  @media (max-width: 991.98px) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1040;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+
+    &--open {
+      transform: translateX(0);
+    }
+  }
+
+  &__backdrop {
+    display: none;
+
+    @media (max-width: 991.98px) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 62, 80, 0.4);
+      z-index: 1035;
+    }
+  }
+
+  &__avatar-wrap {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    margin-bottom: 44px;
+  }
+
+  &__avatar {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: linear-gradient(135deg, #546e7a 0%, #2c3e50 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+  }
+
+  &__avatar-badge {
+    position: absolute;
+    right: -2px;
+    bottom: 2px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--color-surface);
+    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #546e7a;
+  }
+
+  &__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  &__link {
+    display: inline-block;
+    padding: 6px 4px;
+    text-decoration: none;
+    text-transform: uppercase;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--color-text);
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+      color: var(--color-accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 4px;
+      border-radius: 3px;
+    }
+
+    &--active {
+      border-bottom-color: var(--color-accent-bright);
+    }
+  }
+}

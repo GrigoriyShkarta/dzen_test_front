@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Orders & Products — Next.js Frontend
 
-## Getting Started
+SPA/SSR application built with **Next.js App Router**, **React**, **TypeScript (strict mode)**, **Redux Toolkit + RTK Query**, **Bootstrap + BEM SCSS**, **React Hook Form + Zod**, and **Socket.IO Client**.
 
-First, run the development server:
+## Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- `src/app/` — App Router layout, `Providers`, and routes (`/orders`, `/products`, `/` redirect).
+- `src/components/layout/` — `TopMenu` (search, real-time clock, Socket.IO active-tabs counter) and `NavigationMenu` (App Router links, active state, mobile drawer).
+- `src/components/providers/` — `SocketProvider` managing a single shared Socket.IO connection across the app.
+- `src/components/ui/` — Reusable `ConfirmDeleteModal`, `Loader`, `ErrorState`, `EmptyState`, `PageTransition`, and SVG icons.
+- `src/features/orders/` — `OrdersPageClient`, `OrderRow`, `OrderDetailsPanel`, `CreateOrderModal`, `CreateProductModal`, RTK Query `ordersApi`, and TypeScript DTOs.
+- `src/features/products/` — `ProductsPageClient`, `ProductRow`, RTK Query `productsApi`, and TypeScript DTOs.
+- `src/store/` — Redux store factory (`makeStore`), `baseApi`, `uiSlice` (`selectedOrderId`, `productTypeFilter`, `searchQuery`), and typed hooks.
+- `src/lib/` — Pure date formatting (`date-format.ts`), currency formatting (`currency-format.ts`), and singleton Socket.IO client (`socket.ts`).
+- `src/styles/` — Bootstrap CSS + BEM SCSS (`globals.scss`) with `prefers-reduced-motion` support.
+
+## Date & Currency Formatting Policy
+
+- **Order & product timestamps**: Parsed from UTC ISO-8601 strings and formatted deterministically via `ru-RU` helpers (`MM / DD` and `DD / Ммм / YYYY`; warranty dates in `DD / MM / YYYY` and `DD Ммм YYYY`).
+- **TopMenu real-time clock**: Uses `Intl.DateTimeFormat('ru-RU', ...)` in the user's local browser timezone, updating every second with `clearInterval` cleanup on unmount.
+- **Currencies**: Displays persisted `USD` and `UAH` values directly without hardcoded exchange-rate conversion.
+
+## Environment Variables
+
+Copy `.env.example` to `.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_WS_URL=http://localhost:4000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local Development
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Ensure the NestJS backend (`../dzen_test_back`) is running on port `4000`, then run:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+Open `http://localhost:3000`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts & Quality Gates
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run check
+npm start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture & Scalability (Middle+)
 
-## Deploy on Vercel
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for details on lazy loading, EDA real-time cache sync, PWA caching, **Micro Frontend Architecture**, and **WebAssembly** evaluation.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Docker Build
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000 --build-arg NEXT_PUBLIC_WS_URL=http://localhost:4000 -t dzen-front .
+docker run -p 3000:3000 dzen-front
+```

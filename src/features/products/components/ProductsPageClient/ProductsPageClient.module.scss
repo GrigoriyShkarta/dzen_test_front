@@ -1,0 +1,29 @@
+.products-page {
+  &__table-wrap {
+    width: 100%;
+    overflow-x: hidden;
+    padding-bottom: 12px;
+
+    @media (max-width: 1399.98px) {
+      overflow-x: visible;
+      padding-bottom: 0;
+    }
+  }
+
+  &__list {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.15s ease;
+
+    @media (max-width: 1399.98px) {
+      gap: 10px;
+    }
+
+    &--fetching {
+      opacity: 0.65;
+    }
+  }
+}

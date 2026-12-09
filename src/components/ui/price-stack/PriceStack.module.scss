@@ -1,0 +1,23 @@
+.price-stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+  min-width: 0;
+
+  &__secondary {
+    font-size: 11px;
+    color: var(--color-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__primary {
+    font-size: 14px;
+    color: #546e7a;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

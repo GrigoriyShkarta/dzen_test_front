@@ -1,0 +1,128 @@
+export type Locale = 'ru' | 'en';
+
+export interface Dictionary {
+  common: {
+    loading: string;
+    retry: string;
+    cancel: string;
+    delete: string;
+    deleting: string;
+    saving: string;
+    create: string;
+    add: string;
+    closeModal: string;
+    closeConfirmModal: string;
+  };
+  nav: {
+    ariaLabel: string;
+    orders: string;
+    products: string;
+  };
+  topMenu: {
+    openMenu: string;
+    closeMenu: string;
+    searchPlaceholder: string;
+    searchAriaLabel: string;
+    clearSearch: string;
+    clockAriaLabel: string;
+    activeTabs: string;
+    wsStatusTitle: string;
+    languageLabel: string;
+  };
+  orders: {
+    pageTitle: string;
+    createOrderAriaLabel: string;
+    loading: string;
+    loadErrorTitle: string;
+    loadErrorMessage: string;
+    emptyTitle: string;
+    emptySearchDescription: string;
+    emptyDefaultDescription: string;
+    selectOrderAriaLabel: string;
+    openOrderAriaLabel: string;
+    deleteOrderAriaLabel: string;
+    deleteOrderConfirmTitle: string;
+    deleteOrderError: string;
+    createModalTitle: string;
+    createModalCloseAria: string;
+    orderTitleLabel: string;
+    orderTitlePlaceholder: string;
+    orderDescriptionLabel: string;
+    orderDescriptionPlaceholder: string;
+    orderDateLabel: string;
+    createError: string;
+  };
+  orderDetails: {
+    ariaLabel: string;
+    closeAriaLabel: string;
+    loading: string;
+    loadErrorTitle: string;
+    loadErrorMessage: string;
+    addProduct: string;
+    empty: string;
+  };
+  products: {
+    pageTitle: string;
+    typeFilterLabel: string;
+    allTypesOption: string;
+    specificationFilterLabel: string;
+    allSpecificationsOption: string;
+    loading: string;
+    loadErrorTitle: string;
+    loadErrorMessage: string;
+    emptyTitle: string;
+    emptyFilteredDescription: string;
+    emptyDefaultDescription: string;
+    deleteProductAriaLabel: string;
+    deleteProductConfirmTitle: string;
+    deleteProductError: string;
+    guaranteeFrom: string;
+    guaranteeTo: string;
+    orderFallbackPrefix: string;
+    createModalTitle: string;
+    createModalCloseAria: string;
+    productTitleLabel: string;
+    serialNumberLabel: string;
+    typeLabel: string;
+    typePlaceholder: string;
+    specificationLabel: string;
+    conditionLabel: string;
+    conditionNew: string;
+    conditionUsed: string;
+    guaranteeStartLabel: string;
+    guaranteeEndLabel: string;
+    priceUsdLabel: string;
+    priceUahLabel: string;
+    exchangeRateNbuHint: string;
+    exchangeRateFallbackHint: string;
+    createError: string;
+  };
+  pagination: {
+    navAriaLabel: string;
+    showing: string;
+    of: string;
+    perPage: string;
+    prevPageAria: string;
+    nextPageAria: string;
+    pageAria: string;
+  };
+  validation: {
+    orderTitleRequired: string;
+    minTwoChars: string;
+    max255Chars: string;
+    max2000Chars: string;
+    productTitleRequired: string;
+    serialRequired: string;
+    max100Chars: string;
+    typeRequired: string;
+    specRequired: string;
+    guaranteeStartRequired: string;
+    guaranteeEndRequired: string;
+    guaranteeEndBeforeStart: string;
+    priceRequired: string;
+    priceInvalidFormat: string;
+    priceMaxExceeded: string;
+    priceUsdNonNegative: string;
+    priceUahNonNegative: string;
+  };
+}

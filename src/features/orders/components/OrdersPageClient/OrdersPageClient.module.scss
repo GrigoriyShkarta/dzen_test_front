@@ -1,0 +1,33 @@
+.orders-page {
+  &__column {
+    min-width: 0;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    transition: opacity 0.15s ease;
+
+    &--fetching {
+      opacity: 0.65;
+    }
+  }
+
+  &__split {
+    display: grid;
+    grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+
+    @media (max-width: 1199.98px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__details {
+    min-width: 0;
+    scroll-margin-top: 88px;
+  }
+}
