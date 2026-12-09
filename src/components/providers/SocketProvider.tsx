@@ -111,6 +111,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             : [{ type: 'Order' as const, id: payload.orderId }]),
           { type: 'Products', id: 'LIST' },
           { type: 'ProductTypes', id: 'LIST' },
+          { type: 'Analytics', id: 'SUMMARY' },
         ]),
       );
     };

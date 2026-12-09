@@ -20,6 +20,7 @@ export function NavigationMenu() {
   const navItems = [
     { href: '/orders', label: t.nav.orders },
     { href: '/products', label: t.nav.products },
+    { href: '/analytics', label: t.nav.analytics },
     { href: '/settings', label: t.nav.settings },
   ];
 

@@ -38,6 +38,10 @@ describe('NavigationMenu', () => {
       'href',
       '/products',
     );
+    expect(screen.getByRole('link', { name: 'Аналитика' })).toHaveAttribute(
+      'href',
+      '/analytics',
+    );
 
     const settingsNavLink = screen.getByRole('link', { name: 'Настройки' });
     expect(settingsNavLink).toHaveAttribute('href', '/settings');

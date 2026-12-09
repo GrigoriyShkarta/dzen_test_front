@@ -8,12 +8,28 @@ import { SocketProvider } from '@/components/providers/SocketProvider';
 import { StorageSyncProvider } from '@/components/providers/StorageSyncProvider';
 import { I18nProvider } from '@/lib/i18n';
 import { AppStore, makeStore } from '@/store';
+import { baseApi } from '@/store/api';
+
+interface StoreHolder {
+  api: typeof baseApi;
+  store: AppStore;
+}
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [store] = useState<AppStore>(() => makeStore());
+  const [holder, setHolder] = useState<StoreHolder>(() => ({
+    api: baseApi,
+    store: makeStore(),
+  }));
+
+  let activeStore = holder.store;
+  if (holder.api !== baseApi) {
+    const nextStore = makeStore();
+    activeStore = nextStore;
+    setHolder({ api: baseApi, store: nextStore });
+  }
 
   return (
-    <Provider store={store}>
+    <Provider store={activeStore}>
       <I18nProvider>
         <StorageSyncProvider>
           <PwaProvider>

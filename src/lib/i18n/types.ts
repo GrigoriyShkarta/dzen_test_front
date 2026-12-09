@@ -17,10 +17,37 @@ export interface Dictionary {
     ariaLabel: string;
     orders: string;
     products: string;
+    analytics: string;
     settings: string;
     settingsAriaLabel: string;
     logout: string;
     logoutAriaLabel: string;
+  };
+  analytics: {
+    pageTitle: string;
+    loading: string;
+    loadErrorTitle: string;
+    loadErrorMessage: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    kpiOrders: string;
+    kpiProducts: string;
+    kpiTotalValue: string;
+    ordersTimelineTitle: string;
+    ordersTimelineSubtitle: string;
+    currencyLabel: string;
+    productsByTypeTitle: string;
+    productsByTypeSubtitle: string;
+    conditionWarrantyTitle: string;
+    conditionWarrantySubtitle: string;
+    conditionGroupLabel: string;
+    warrantyGroupLabel: string;
+    newLabel: string;
+    usedLabel: string;
+    activeWarrantyLabel: string;
+    expiredWarrantyLabel: string;
+    ordersSeriesLabel: string;
+    productsSeriesLabel: string;
   };
   settings: {
     pageTitle: string;

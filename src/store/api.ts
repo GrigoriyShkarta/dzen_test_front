@@ -106,6 +106,6 @@ export function resetRefreshStateForTests(): void {
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Orders', 'Order', 'Products', 'ProductTypes', 'Auth'],
+  tagTypes: ['Orders', 'Order', 'Products', 'ProductTypes', 'Auth', 'Analytics'],
   endpoints: () => ({}),
 });

@@ -168,6 +168,7 @@ describe('TopMenu & SocketProvider', () => {
       { type: 'Order', id: 7 },
       { type: 'Products', id: 'LIST' },
       { type: 'ProductTypes', id: 'LIST' },
+      { type: 'Analytics', id: 'SUMMARY' },
     ]);
     expect(dispatchSpy).toHaveBeenCalled();
 
@@ -186,6 +187,7 @@ describe('TopMenu & SocketProvider', () => {
       { type: 'Orders', id: 'LIST' },
       { type: 'Products', id: 'LIST' },
       { type: 'ProductTypes', id: 'LIST' },
+      { type: 'Analytics', id: 'SUMMARY' },
     ]);
   });
 });
