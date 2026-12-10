@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import type { ProductDto } from '@/features/products/types/product.types';
-import {
-  aggregateInventoryBatch,
-  type InventoryBatchSummary,
-} from '@/lib/wasm';
+import type { InventoryBatchSummary } from '@/lib/wasm';
+import { aggregateInventoryInWorker } from '@/lib/workers/inventory-worker-client';
 
 export function useInventorySummary(
   products: readonly ProductDto[] | undefined,
@@ -19,7 +17,7 @@ export function useInventorySummary(
 
     let cancelled = false;
 
-    void aggregateInventoryBatch(products).then((result) => {
+    void aggregateInventoryInWorker(products).then((result) => {
       if (!cancelled) {
         setSummary(result);
       }

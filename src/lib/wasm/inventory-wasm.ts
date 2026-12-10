@@ -13,7 +13,7 @@ export interface InventoryBatchSummary {
   totalUahCents: bigint;
   totalUsd: number;
   totalUah: number;
-  engine: 'wasm' | 'js';
+  engine: 'worker-wasm' | 'worker-js' | 'wasm' | 'js';
 }
 
 export interface InventoryWasmExports {
@@ -55,7 +55,11 @@ export async function instantiateInventoryWasmFromBytes(
 }
 
 export async function loadInventoryWasm(): Promise<InventoryWasmExports | null> {
-  if (typeof window === 'undefined' || typeof WebAssembly === 'undefined') {
+  if (
+    typeof self === 'undefined' ||
+    typeof fetch !== 'function' ||
+    typeof WebAssembly === 'undefined'
+  ) {
     return null;
   }
 
