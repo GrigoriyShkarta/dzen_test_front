@@ -8,6 +8,11 @@ import {
 } from '@reduxjs/toolkit/query/react';
 import type { AuthResponse } from '@/features/auth/types/auth.types';
 import { broadcastAuthEvent } from '@/lib/auth-broadcast';
+import {
+  extractGraphQLErrors,
+  isGraphQLRequest,
+  isGraphQLUnauthenticated,
+} from '@/lib/graphql';
 import { clearAuth, setCredentials } from './authSlice';
 import type { AppDispatch, RootState } from './index';
 
@@ -80,7 +85,37 @@ export const baseQueryWithReauth: BaseQueryFn<
   object,
   FetchBaseQueryMeta
 > = async (args, api, extraOptions) => {
-  const result = await rawBaseQuery(args, api, extraOptions);
+  const execute = async () => {
+    const response = await rawBaseQuery(args, api, extraOptions);
+
+    if (!response.error && isGraphQLRequest(args)) {
+      const gqlErrors = extractGraphQLErrors(response.data);
+      if (gqlErrors) {
+        if (isGraphQLUnauthenticated(gqlErrors)) {
+          return {
+            error: {
+              status: 401,
+              data: gqlErrors[0]?.message ?? 'Authentication required',
+            } as FetchBaseQueryError,
+            meta: response.meta,
+          };
+        }
+
+        return {
+          error: {
+            status: 'CUSTOM_ERROR',
+            error: gqlErrors[0]?.message ?? 'GraphQL request failed',
+            data: gqlErrors,
+          } as FetchBaseQueryError,
+          meta: response.meta,
+        };
+      }
+    }
+
+    return response;
+  };
+
+  const result = await execute();
 
   if (result.error?.status !== 401 || shouldSkipReauth(args)) {
     return result;
@@ -96,7 +131,7 @@ export const baseQueryWithReauth: BaseQueryFn<
     return result;
   }
 
-  return rawBaseQuery(args, api, extraOptions);
+  return execute();
 };
 
 export function resetRefreshStateForTests(): void {
