@@ -18,7 +18,11 @@ import {
 } from '@/features/products/api/productsApi';
 import { ProductRow } from '@/features/products/components/ProductRow/ProductRow';
 import { useInventorySummary } from '@/features/products/hooks/useInventorySummary';
-import type { ProductDto } from '@/features/products/types/product.types';
+import type { PaginatedResponse } from '@/features/orders/types/order.types';
+import type {
+  ProductDto,
+  ProductTypesDto,
+} from '@/features/products/types/product.types';
 import { formatCurrencyAmount } from '@/lib/currency-format';
 import {
   cn,
@@ -44,7 +48,15 @@ const ConfirmDeleteModal = dynamic(() =>
   ),
 );
 
-export function ProductsPageClient() {
+interface ProductsPageClientProps {
+  initialProductsData?: PaginatedResponse<ProductDto>;
+  initialTypesData?: ProductTypesDto;
+}
+
+export function ProductsPageClient({
+  initialProductsData,
+  initialTypesData,
+}: ProductsPageClientProps = {}) {
   const { t } = useI18n();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -60,10 +72,11 @@ export function ProductsPageClient() {
     (state) => state.ui.productsPageSize,
   );
 
-  const { data: typesData } = useGetProductTypesQuery();
+  const { data: queriedTypesData } = useGetProductTypesQuery();
+  const typesData = queriedTypesData ?? initialTypesData;
   const {
-    data: productsData,
-    isLoading,
+    data: queriedProductsData,
+    isLoading: isQueryLoading,
     isFetching,
     isError,
     refetch,
@@ -74,6 +87,16 @@ export function ProductsPageClient() {
     page: productsPage,
     limit: productsPageSize,
   });
+
+  const canUseInitialData =
+    !productTypeFilter &&
+    !productSpecificationFilter &&
+    !searchQuery &&
+    productsPage === 1;
+  const productsData =
+    queriedProductsData ??
+    (canUseInitialData ? initialProductsData : undefined);
+  const isLoading = isQueryLoading && !productsData;
 
   const products = Array.isArray(productsData)
     ? productsData

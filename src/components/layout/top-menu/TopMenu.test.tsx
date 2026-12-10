@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SocketProvider } from '@/components/providers/SocketProvider';
 import { makeStore } from '@/store';
 import { baseApi } from '@/store/api';
-import { setCredentials } from '@/store/authSlice';
+import { clearAuth, setCredentials } from '@/store/authSlice';
 import { TopMenu } from './TopMenu';
 
 type Listener = (...args: unknown[]) => void;
@@ -32,6 +32,8 @@ class MockSocket {
     this.listeners.get(event)?.delete(listener);
     return this;
   }
+
+  emit = vi.fn();
 
   emitLocal(event: string, ...args: unknown[]) {
     this.listeners.get(event)?.forEach((listener) => listener(...args));
@@ -66,7 +68,7 @@ describe('TopMenu & SocketProvider', () => {
     vi.clearAllMocks();
   });
 
-  it('does not connect Socket.IO while unauthenticated', () => {
+  it('connects Socket.IO even while unauthenticated so activeSessions works on /login', () => {
     const store = makeStore();
 
     render(
@@ -77,8 +79,74 @@ describe('TopMenu & SocketProvider', () => {
       </Provider>,
     );
 
-    expect(mockSocket.connect).not.toHaveBeenCalled();
+    expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    expect(mockSocket.auth).toEqual({});
     expect(screen.getByTestId('active-sessions-count')).toHaveTextContent('—');
+
+    act(() => {
+      mockSocket.emitLocal('activeSessions', { count: 2 });
+    });
+    expect(screen.getByTestId('active-sessions-count')).toHaveTextContent('2');
+  });
+
+  it('updates token via auth:refresh without reconnecting the socket and emits auth:logout on sign out', () => {
+    const store = makeStore();
+    store.dispatch(
+      setCredentials({
+        accessToken: 'jwt-token-1',
+        user: {
+          id: 1,
+          email: 'demo@inventory.local',
+          name: 'Demo User',
+          role: 'ADMIN',
+        },
+      }),
+    );
+
+    render(
+      <Provider store={store}>
+        <SocketProvider>
+          <TopMenu />
+        </SocketProvider>
+      </Provider>,
+    );
+
+    expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    expect(mockSocket.disconnect).not.toHaveBeenCalled();
+
+    mockSocket.emit.mockClear();
+
+    act(() => {
+      store.dispatch(
+        setCredentials({
+          accessToken: 'jwt-token-2',
+          user: {
+            id: 1,
+            email: 'demo@inventory.local',
+            name: 'Demo User',
+            role: 'ADMIN',
+          },
+        }),
+      );
+    });
+
+    // Must NOT disconnect or reconnect on token refresh
+    expect(mockSocket.connect).toHaveBeenCalledTimes(1);
+    expect(mockSocket.disconnect).not.toHaveBeenCalled();
+    expect(mockSocket.auth).toEqual({ token: 'jwt-token-2' });
+    expect(mockSocket.emit).toHaveBeenCalledWith('auth:refresh', {
+      token: 'jwt-token-2',
+    });
+
+    mockSocket.emit.mockClear();
+
+    act(() => {
+      store.dispatch(clearAuth());
+    });
+
+    expect(mockSocket.disconnect).not.toHaveBeenCalled();
+    expect(mockSocket.auth).toEqual({});
+    expect(mockSocket.emit).toHaveBeenCalledWith('auth:logout');
   });
 
   it('updates real-time clock, displays Socket.IO activeSessions, and cleans up on unmount', () => {

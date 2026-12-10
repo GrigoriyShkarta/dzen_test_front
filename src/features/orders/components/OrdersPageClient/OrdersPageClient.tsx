@@ -18,7 +18,10 @@ import {
   useGetOrdersQuery,
 } from '@/features/orders/api/ordersApi';
 import { OrderRow } from '@/features/orders/components/OrderRow/OrderRow';
-import type { OrderSummaryDto } from '@/features/orders/types/order.types';
+import type {
+  OrderSummaryDto,
+  PaginatedResponse,
+} from '@/features/orders/types/order.types';
 import { useDeleteProductMutation } from '@/features/products/api/productsApi';
 import type { ProductDto } from '@/features/products/types/product.types';
 import { formatLongSlashDate } from '@/lib/date-format';
@@ -66,7 +69,11 @@ const CreateProductModal = dynamic(() =>
   ),
 );
 
-export function OrdersPageClient() {
+interface OrdersPageClientProps {
+  initialData?: PaginatedResponse<OrderSummaryDto>;
+}
+
+export function OrdersPageClient({ initialData }: OrdersPageClientProps = {}) {
   const { locale, t } = useI18n();
   const dispatch = useAppDispatch();
   const selectedOrderId = useAppSelector((state) => state.ui.selectedOrderId);
@@ -75,8 +82,8 @@ export function OrdersPageClient() {
   const ordersPageSize = useAppSelector((state) => state.ui.ordersPageSize);
 
   const {
-    data: ordersData,
-    isLoading,
+    data: queriedOrdersData,
+    isLoading: isQueryLoading,
     isFetching,
     isError,
     refetch,
@@ -85,6 +92,11 @@ export function OrdersPageClient() {
     page: ordersPage,
     limit: ordersPageSize,
   });
+
+  const canUseInitialData = !searchQuery && ordersPage === 1;
+  const ordersData =
+    queriedOrdersData ?? (canUseInitialData ? initialData : undefined);
+  const isLoading = isQueryLoading && !ordersData;
 
   const orders = Array.isArray(ordersData) ? ordersData : ordersData?.items;
   const totalOrders = Array.isArray(ordersData)

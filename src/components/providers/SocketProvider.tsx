@@ -40,29 +40,21 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const [activeSessions, setActiveSessions] = useState<number | null>(null);
   const [status, setStatus] = useState<SocketConnectionStatus>('disconnected');
   const refreshingSocketRef = useRef(false);
+  const accessTokenRef = useRef<string | null>(accessToken);
+  const wasAuthenticatedRef = useRef(false);
 
+  // Effect 1: Single persistent Socket.IO connection lifecycle (connects even before login for presence)
   useEffect(() => {
     const socket = getSharedSocket();
     let timerId: number | undefined;
 
-    if (authStatus !== 'authenticated' || !accessToken) {
-      if (socket.connected) {
-        socket.disconnect();
-      }
-      timerId = window.setTimeout(() => {
-        setActiveSessions(null);
-        setStatus('disconnected');
-      }, 0);
-      return () => {
-        if (timerId !== undefined) {
-          window.clearTimeout(timerId);
-        }
-      };
-    }
-
     const handleConnect = () => {
       refreshingSocketRef.current = false;
       setStatus('connected');
+      if (accessTokenRef.current) {
+        socket.emit('auth:refresh', { token: accessTokenRef.current });
+      }
+      socket.emit('sessions:sync');
     };
 
     const handleDisconnect = () => {
@@ -73,12 +65,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       setStatus('disconnected');
       if (
         error?.message === 'Unauthorized' &&
+        accessTokenRef.current &&
         !refreshingSocketRef.current
       ) {
         refreshingSocketRef.current = true;
         void refreshSessionSingleFlight(dispatch).then((refreshed) => {
           refreshingSocketRef.current = false;
-          if (!refreshed) {
+          if (refreshed?.accessToken) {
+            accessTokenRef.current = refreshed.accessToken;
+            socket.auth = { token: refreshed.accessToken };
+            if (!socket.connected) {
+              socket.connect();
+            }
+          } else {
             broadcastAuthEvent({ type: 'LOGOUT' });
             dispatch(clearAuth());
             dispatch(baseApi.util.resetApiState());
@@ -124,7 +123,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on('activeSessions', handleActiveSessions);
     socket.on('inventoryChanged', handleInventoryChanged);
 
-    socket.auth = { token: accessToken };
+    socket.auth = accessTokenRef.current
+      ? { token: accessTokenRef.current }
+      : {};
 
     if (!socket.connected) {
       timerId = window.setTimeout(() => {
@@ -132,11 +133,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }, 0);
       socket.connect();
     } else {
-      socket.disconnect();
       timerId = window.setTimeout(() => {
-        setStatus('connecting');
+        setStatus('connected');
       }, 0);
-      socket.connect();
+      socket.emit('sessions:sync');
     }
 
     return () => {
@@ -151,7 +151,32 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socket.off('inventoryChanged', handleInventoryChanged);
       socket.disconnect();
     };
-  }, [accessToken, authStatus, dispatch]);
+  }, [dispatch]);
+
+  // Effect 2: Sync JWT token changes over the existing socket without disconnecting/flickering
+  useEffect(() => {
+    const socket = getSharedSocket();
+    const isAuthenticated = authStatus === 'authenticated' && Boolean(accessToken);
+
+    accessTokenRef.current = isAuthenticated ? accessToken : null;
+    socket.auth = isAuthenticated && accessToken ? { token: accessToken } : {};
+
+    if (isAuthenticated && accessToken) {
+      wasAuthenticatedRef.current = true;
+      if (socket.connected) {
+        socket.emit('auth:refresh', { token: accessToken });
+      } else {
+        socket.connect();
+      }
+    } else if (wasAuthenticatedRef.current) {
+      wasAuthenticatedRef.current = false;
+      if (socket.connected) {
+        socket.emit('auth:logout');
+      } else {
+        socket.connect();
+      }
+    }
+  }, [accessToken, authStatus]);
 
   const value = useMemo(
     () => ({
