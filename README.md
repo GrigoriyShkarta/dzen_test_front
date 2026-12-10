@@ -43,13 +43,7 @@ Full-featured inventory management web application built with **Next.js 16 (App 
 
 ## Environment Variables
 
-Copy `.env.example` to `.env.local`:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:4000
-INTERNAL_API_URL=http://localhost:4000
-NEXT_PUBLIC_WS_URL=http://localhost:4000
-```
+Copy `.env.example` to `.env.local`
 
 ## Local Development
 
