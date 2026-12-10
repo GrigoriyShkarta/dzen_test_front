@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { getStoredLocale, setStoredLocale } from '@/lib/storage';
+import { getStoredLocale, setStoredLocale } from '@/lib/browser/storage';
 import { enDictionary } from './en';
 import { ruDictionary } from './ru';
 import type { Dictionary, Locale } from './types';

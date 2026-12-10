@@ -7,7 +7,7 @@ import type {
   OrderSummaryDto,
 } from '@/features/orders/types/order.types';
 import type { ProductDto } from '@/features/products/types/product.types';
-import { formatLongSlashDate } from '@/lib/date-format';
+import { formatLongSlashDate } from '@/lib/format/date-format';
 import {
   formatSerialNumber,
   getProductDotVariant,

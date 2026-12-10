@@ -5,7 +5,7 @@ Detailed full-stack scaling calculations and diagrams are also documented in the
 ## 1. Implemented Frontend Optimizations
 
 - **Dynamic Server-Side Rendering (SSR) & RTK Query Cache Hydration**:
-  - Core inventory routes (`/orders`, `/products`) use `export const dynamic = 'force-dynamic'` with server-side initial data loaders (`src/lib/server-api.ts` via `INTERNAL_API_URL` and `httpOnly` `access_token` cookie issued by the backend).
+  - Core inventory routes (`/orders`, `/products`) use `export const dynamic = 'force-dynamic'` with server-side initial data loaders (`src/lib/api/server-api.ts` via `INTERNAL_API_URL` and `httpOnly` `access_token` cookie issued by the backend).
   - Client pages hydrate the RTK Query cache directly via `upsertQueryData` before enabling subscriptions, eliminating duplicate first-render HTTP requests while preserving full tag invalidation on mutations and WebSocket events.
   - Server Components intentionally **do not** invoke `/api/auth/refresh` because refresh tokens rotate on every use and RSC cannot forward `Set-Cookie` headers back to the browser; unauthenticated SSR requests degrade gracefully to client-side auth bootstrap.
 - **Cross-Tab JWT Refresh Coordination (`Web Locks API` + `BroadcastChannel`)**:
@@ -16,7 +16,7 @@ Detailed full-stack scaling calculations and diagrams are also documented in the
   - A single persistent Socket.IO connection connects immediately on mount — including on `/login` — so the active-tabs counter (`activeSessions`) accurately reflects all open application tabs regardless of authentication state.
   - When the JWT access token rotates (every 15 minutes), `SocketProvider` updates `socket.auth` and emits `auth:refresh` over the **existing** connection instead of disconnecting/reconnecting, preventing `activeSessions` counter flicker. On logout, it emits `auth:logout` to leave private inventory rooms while keeping presence active.
   - `inventoryChanged` events use selective entity-aware tag invalidation, a `250ms` client batching window, local mutation echo suppression, and automatic list resync after reconnects.
-- **Offline-Capable Shell (`PWA`)**: `src/app/manifest.ts` + `public/sw.js` precache `/offline.html` and immutable static assets (`/_next/static/`, icons, WASM binary), cache successful HTML navigations (`Network-First` in `PAGES_CACHE`), and fall back to cached pages or `/offline.html` when offline while bypassing `/api/` and `/socket.io/`.
+- **Offline-Capable Shell (`PWA`)**: `src/app/manifest.ts` + `public/sw.js` precache `/offline.html` and immutable static assets (`/_next/static/`, icons, WASM binary), cache successful HTML navigations (`Network-First` in `PAGES_CACHE`), fall back to cached pages or `/offline.html` when offline, and automatically purge `PAGES_CACHE` on user logout (`CLEAR_USER_CACHE`) to prevent cross-user HTML leakage on shared browsers.
 - **Client Persistence (`Web Storage`)**: `localStorage` persists locale (`ru`/`en`) and `productTypeFilter`; `sessionStorage` isolates `selectedOrderId` and `searchQuery` per tab.
 
 ---
@@ -52,14 +52,16 @@ flowchart TD
   - Source: `wasm/inventory-calc.ts`, compiled via `npm run build:wasm` (`asc --optimize --runtime stub --noAssert`) into `public/wasm/inventory-calc.wasm` (precached by `public/sw.js`).
   - Zero-copy linear memory bridge (`src/lib/wasm/inventory-wasm.ts`): writes `USD`/`UAH` prices into `Float64Array` views and condition flags into a `Uint8Array` view inside `WebAssembly.Memory` (dynamically growing pages via `memory.grow()` for 100,000+ item batches) and computes totals in exact 64-bit integer cents (`i64` / `bigint`) without IEEE-754 floating-point drift.
   - Executed off the main thread inside a dedicated **Web Worker** (`src/workers/inventory.worker.ts`) with a `5,000ms` per-request timeout + automatic worker termination and `BigInt` TypeScript fallback (`src/lib/workers/inventory-worker-client.ts`).
-- **Measured JS BigInt vs WASM Benchmark (`npm run benchmark:wasm`, avg over 10 runs)**:
+- **Measured JS (`Number` & `BigInt`) vs WASM Benchmark (`npm run benchmark:wasm`, avg over 10 runs)**:
 
-| Items | JS `BigInt` (ms) | WASM Compute (ms) | WASM Marshal (ms) | WASM Total (ms) | Compute Speedup | End-to-End Speedup |
+| Items | JS `Number` (ms) | JS `BigInt` (ms) | WASM Compute (ms) | WASM Marshal (ms) | WASM Total (ms) | vs `BigInt` |
 |---:|---:|---:|---:|---:|---:|---:|
-| 100 | 0.247 | 0.007 | 0.039 | 0.046 | 36.63x | 5.34x |
-| 10,000 | 3.481 | 0.484 | 1.416 | 1.900 | 7.19x | 1.83x |
-| 50,000 | 12.343 | 1.248 | 0.900 | 2.148 | 9.89x | 5.75x |
-| 100,000 | 19.001 | 2.323 | 1.845 | 4.168 | 8.18x | 4.56x |
+| 100 | 0.009 | 0.057 | 0.002 | 0.007 | 0.009 | 6.41x |
+| 10,000 | 0.200 | 1.024 | 0.123 | 0.350 | 0.473 | 2.17x |
+| 50,000 | 0.564 | 3.436 | 0.405 | 0.308 | 0.713 | 4.82x |
+| 100,000 | 0.687 | 6.344 | 0.802 | 0.760 | 1.561 | 4.06x |
+
+> Note: V8 JIT `number` arithmetic is comparable for simple sums within 53-bit integer limits, whereas WASM `i64` avoids 64-bit `BigInt` heap allocation overhead (~4x faster end-to-end) and runs off the main thread in a Web Worker.
 
 ---
 

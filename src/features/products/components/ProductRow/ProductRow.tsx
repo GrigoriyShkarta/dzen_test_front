@@ -12,7 +12,7 @@ import type { ProductDto } from '@/features/products/types/product.types';
 import {
   formatGuaranteeDate,
   formatGuaranteeReadable,
-} from '@/lib/date-format';
+} from '@/lib/format/date-format';
 import {
   formatSerialNumber,
   getProductConditionLabel,

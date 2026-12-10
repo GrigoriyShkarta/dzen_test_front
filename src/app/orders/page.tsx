@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PageTransition } from '@/components/ui/page-transition/PageTransition';
 import { OrdersPageClient } from '@/features/orders/components/OrdersPageClient/OrdersPageClient';
-import { fetchInitialOrdersSSR } from '@/lib/server-api';
+import { fetchInitialOrdersSSR } from '@/lib/api/server-api';
 
 export const dynamic = 'force-dynamic';
 

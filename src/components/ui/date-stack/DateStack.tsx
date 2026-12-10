@@ -3,7 +3,7 @@
 import {
   formatLongSlashDate,
   formatShortMonthDay,
-} from '@/lib/date-format';
+} from '@/lib/format/date-format';
 import { cn } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
 import styles from './DateStack.module.scss';

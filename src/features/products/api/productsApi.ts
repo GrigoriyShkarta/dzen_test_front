@@ -2,7 +2,7 @@ import type {
   DeleteResultDto,
   PaginatedResponse,
 } from '@/types/common.types';
-import { markLocalInventoryMutation } from '@/lib/socket';
+import { markLocalInventoryMutation } from '@/lib/realtime/socket';
 import { baseApi } from '@/store/api';
 import type {
   CreateProductPayload,

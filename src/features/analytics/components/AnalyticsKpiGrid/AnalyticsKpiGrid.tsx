@@ -1,7 +1,7 @@
 'use client';
 
 import type { AnalyticsSummaryDto } from '@/features/analytics/types/analytics.types';
-import { formatCurrencyAmount } from '@/lib/currency-format';
+import { formatCurrencyAmount } from '@/lib/format/currency-format';
 import { cn } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
 import styles from '../AnalyticsPageClient/AnalyticsPageClient.module.scss';

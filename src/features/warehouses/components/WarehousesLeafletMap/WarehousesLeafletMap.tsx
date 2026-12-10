@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import type { WarehouseDto } from '@/features/warehouses/types/warehouse.types';
-import { formatCurrencyAmount } from '@/lib/currency-format';
+import { formatCurrencyAmount } from '@/lib/format/currency-format';
 import { useI18n } from '@/lib/i18n';
 import styles from '../MapPageClient/MapPageClient.module.scss';
 

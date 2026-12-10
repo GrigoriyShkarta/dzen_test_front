@@ -6,7 +6,7 @@ import { BrandShieldIcon } from '@/components/ui';
 import { LoginForm } from '@/features/auth/components/LoginForm/LoginForm';
 import { RegisterForm } from '@/features/auth/components/RegisterForm/RegisterForm';
 import type { AuthResponse } from '@/features/auth/types/auth.types';
-import { broadcastAuthEvent } from '@/lib/auth-broadcast';
+import { broadcastAuthEvent } from '@/lib/realtime/auth-broadcast';
 import { cn } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
 import { setCredentials } from '@/store/authSlice';

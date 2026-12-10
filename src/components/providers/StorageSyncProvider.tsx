@@ -15,7 +15,7 @@ import {
   setStoredProductTypeFilter,
   setStoredSearchQuery,
   setStoredSelectedOrderId,
-} from '@/lib/storage';
+} from '@/lib/browser/storage';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   setOrdersPageSize,

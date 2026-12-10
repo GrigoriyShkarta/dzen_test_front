@@ -4,7 +4,7 @@ import { PasswordSettingsCard } from '@/features/auth/components/PasswordSetting
 import { ProfileSettingsCard } from '@/features/auth/components/ProfileSettingsCard/ProfileSettingsCard';
 import { SessionSettingsCard } from '@/features/auth/components/SessionSettingsCard/SessionSettingsCard';
 import type { AuthResponse } from '@/features/auth/types/auth.types';
-import { broadcastAuthEvent } from '@/lib/auth-broadcast';
+import { broadcastAuthEvent } from '@/lib/realtime/auth-broadcast';
 import { useI18n } from '@/lib/i18n';
 import { setCredentials } from '@/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';

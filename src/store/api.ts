@@ -7,12 +7,12 @@ import {
   type FetchBaseQueryMeta,
 } from '@reduxjs/toolkit/query/react';
 import type { AuthResponse } from '@/features/auth/types/auth.types';
-import { broadcastAuthEvent } from '@/lib/auth-broadcast';
+import { broadcastAuthEvent } from '@/lib/realtime/auth-broadcast';
 import {
   extractGraphQLErrors,
   isGraphQLRequest,
   isGraphQLUnauthenticated,
-} from '@/lib/graphql';
+} from '@/lib/api/graphql';
 import { clearAuth, setCredentials } from './authSlice';
 import type { AppDispatch, RootState } from './index';
 

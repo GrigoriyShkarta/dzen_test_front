@@ -10,7 +10,7 @@ import {
   Input,
   MenuIcon,
 } from '@/components/ui';
-import { formatClockDate } from '@/lib/date-format';
+import { formatClockDate } from '@/lib/format/date-format';
 import { cn, getSocketStatusLabel } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';

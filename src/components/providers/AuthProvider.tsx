@@ -13,7 +13,7 @@ import { authApi } from '@/features/auth/api/authApi';
 import {
   broadcastAuthEvent,
   subscribeAuthBroadcast,
-} from '@/lib/auth-broadcast';
+} from '@/lib/realtime/auth-broadcast';
 import {
   baseApi,
   notifyAuthSyncedFromBroadcast,
@@ -21,6 +21,26 @@ import {
 } from '@/store/api';
 import { clearAuth, setAuthStatus, setCredentials } from '@/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+
+const PWA_PAGES_CACHE_NAME = 'dzen-inventory-pages-v3';
+
+function clearPwaUserPagesCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    navigator.serviceWorker?.controller?.postMessage({
+      type: 'CLEAR_USER_CACHE',
+    });
+  } catch {
+    // Ignore SW messaging errors
+  }
+  try {
+    if ('caches' in window) {
+      void window.caches.delete(PWA_PAGES_CACHE_NAME);
+    }
+  } catch {
+    // Ignore Cache API errors in restricted contexts
+  }
+}
 
 interface AuthActionsContextValue {
   logout: () => Promise<void>;
@@ -57,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     return subscribeAuthBroadcast((event) => {
       if (event.type === 'LOGOUT') {
+        clearPwaUserPagesCache();
         dispatch(clearAuth());
         dispatch(baseApi.util.resetApiState());
         return;
@@ -88,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Clear client session even if server logout fails
     } finally {
+      clearPwaUserPagesCache();
       broadcastAuthEvent({ type: 'LOGOUT' });
       dispatch(clearAuth());
       dispatch(baseApi.util.resetApiState());

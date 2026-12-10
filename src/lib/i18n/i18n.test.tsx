@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { formatClockDate, formatLongSlashDate } from '@/lib/date-format';
+import { formatClockDate, formatLongSlashDate } from '@/lib/format/date-format';
 import { getProductStatusLabel, pluralizeProducts } from '@/lib/helpers';
 import { I18nProvider, useI18n } from './I18nProvider';
 

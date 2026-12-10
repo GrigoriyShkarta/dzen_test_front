@@ -20,7 +20,7 @@ import {
   sanitizePriceInput,
 } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
-import { compressProductImage } from '@/lib/image-compress';
+import { compressProductImage } from '@/lib/browser/image-compress';
 import { ProductPhotoField } from './ProductPhotoField';
 
 interface CreateProductModalProps {

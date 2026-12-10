@@ -2,7 +2,7 @@
 
 import { Select } from '@/components/ui';
 import type { ProductTypesDto } from '@/features/products/types/product.types';
-import { formatCurrencyAmount } from '@/lib/currency-format';
+import { formatCurrencyAmount } from '@/lib/format/currency-format';
 import { useI18n } from '@/lib/i18n';
 import type { InventoryBatchSummary } from '@/lib/wasm';
 import pageHeaderStyles from '@/styles/page-header.module.scss';

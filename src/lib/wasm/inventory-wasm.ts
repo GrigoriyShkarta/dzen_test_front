@@ -1,4 +1,4 @@
-import type { CurrencyPrice } from '@/lib/currency-format';
+import type { CurrencyPrice } from '@/lib/format/currency-format';
 
 export interface BatchInventoryItem {
   isNew: boolean;

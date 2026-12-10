@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetExchangeRateCache } from '@/lib/exchange-rate';
+import { resetExchangeRateCache } from '@/lib/format/exchange-rate';
 import { I18nProvider } from '@/lib/i18n';
 import { CreateProductModal } from './CreateProductModal';
 

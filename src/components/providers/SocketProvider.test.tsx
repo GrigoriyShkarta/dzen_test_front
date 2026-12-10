@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   markLocalInventoryMutation,
   resetLocalMutationGuardForTests,
-} from '@/lib/socket';
+} from '@/lib/realtime/socket';
 import { baseApi } from '@/store/api';
 import { setCredentials } from '@/store/authSlice';
 import { makeStore } from '@/store/index';
@@ -49,8 +49,8 @@ function emitSocketEvent(event: string, payload?: unknown) {
   socketListeners.get(event)?.forEach((cb) => cb(payload));
 }
 
-vi.mock('@/lib/socket', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/socket')>();
+vi.mock('@/lib/realtime/socket', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/realtime/socket')>();
   return {
     ...actual,
     getSharedSocket: () => mockSocket,

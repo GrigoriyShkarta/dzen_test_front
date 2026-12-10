@@ -1,4 +1,4 @@
-import { buildGraphQLRequest, type GraphQLResponse } from '@/lib/graphql';
+import { buildGraphQLRequest, type GraphQLResponse } from '@/lib/api/graphql';
 import { baseApi } from '@/store/api';
 import type { WarehouseDto } from '../types/warehouse.types';
 

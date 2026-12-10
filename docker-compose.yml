@@ -56,15 +56,12 @@ services:
       dockerfile: Dockerfile.realtime
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
       redis:
         condition: service_healthy
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       SERVICE_ROLE: realtime
       REALTIME_PORT: 4001
-      DATABASE_URL: mysql://${MYSQL_USER:-inventory}:${MYSQL_PASSWORD:-inventory}@mysql:3306/${MYSQL_DATABASE:-inventory}
       REDIS_URL: redis://redis:6379
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set}
@@ -88,6 +85,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-http://localhost:4001}
+        ANALYTICS_ZONE_URL: ${ANALYTICS_ZONE_URL:-http://analytics-zone:3001}
     restart: unless-stopped
     depends_on:
       - backend

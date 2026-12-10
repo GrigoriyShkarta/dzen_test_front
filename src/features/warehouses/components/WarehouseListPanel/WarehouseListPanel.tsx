@@ -1,7 +1,7 @@
 'use client';
 
 import type { WarehouseDto } from '@/features/warehouses/types/warehouse.types';
-import { formatCurrencyAmount } from '@/lib/currency-format';
+import { formatCurrencyAmount } from '@/lib/format/currency-format';
 import { cn } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
 import styles from '../MapPageClient/MapPageClient.module.scss';

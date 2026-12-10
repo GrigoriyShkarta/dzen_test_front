@@ -4,7 +4,7 @@ import {
   CurrencyPrice,
   formatCurrencyAmount,
   sortPrices,
-} from '@/lib/currency-format';
+} from '@/lib/format/currency-format';
 import { cn } from '@/lib/helpers';
 import styles from './PriceStack.module.scss';
 

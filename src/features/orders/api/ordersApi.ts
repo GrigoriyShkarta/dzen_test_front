@@ -1,4 +1,4 @@
-import { markLocalInventoryMutation } from '@/lib/socket';
+import { markLocalInventoryMutation } from '@/lib/realtime/socket';
 import { baseApi } from '@/store/api';
 import type {
   CreateOrderPayload,

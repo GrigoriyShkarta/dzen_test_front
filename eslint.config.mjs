@@ -31,6 +31,7 @@ const eslintConfig = defineConfig([
     "examples/**",
     "wasm/**",
     "zones/**",
+    "coverage/**",
   ]),
 ]);
 

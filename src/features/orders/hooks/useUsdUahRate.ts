@@ -5,7 +5,7 @@ import {
   fetchUsdUahRate,
   getFallbackUsdUahRate,
   type UsdUahRateInfo,
-} from '@/lib/exchange-rate';
+} from '@/lib/format/exchange-rate';
 import type { Dictionary } from '@/lib/i18n';
 
 export function useUsdUahRate(

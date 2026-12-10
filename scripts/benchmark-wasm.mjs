@@ -28,7 +28,7 @@ function generateDataset(size) {
   return items;
 }
 
-function runJsAggregation(items) {
+function runJsBigIntAggregation(items) {
   let totalUsdCents = 0n;
   let totalUahCents = 0n;
   let newCount = 0;
@@ -41,6 +41,25 @@ function runJsAggregation(items) {
   }
 
   return { totalUsdCents, totalUahCents, newCount };
+}
+
+function runJsNumberAggregation(items) {
+  let totalUsdCents = 0;
+  let totalUahCents = 0;
+  let newCount = 0;
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    totalUsdCents += Math.round(item.usd * 100);
+    totalUahCents += Math.round(item.uah * 100);
+    if (item.isNew) newCount++;
+  }
+
+  return {
+    totalUsdCents: BigInt(totalUsdCents),
+    totalUahCents: BigInt(totalUahCents),
+    newCount,
+  };
 }
 
 function runWasmAggregation(wasm, items) {
@@ -86,7 +105,8 @@ async function main() {
 
   // Warmup JIT & WASM memory
   const warmup = generateDataset(1_000);
-  runJsAggregation(warmup);
+  runJsBigIntAggregation(warmup);
+  runJsNumberAggregation(warmup);
   runWasmAggregation(wasm, warmup);
 
   const rows = [];
@@ -94,17 +114,23 @@ async function main() {
   for (const size of BATCH_SIZES) {
     const dataset = generateDataset(size);
 
-    let jsSumMs = 0;
+    let jsBigIntSumMs = 0;
+    let jsNumberSumMs = 0;
     let wasmMarshalSumMs = 0;
     let wasmComputeSumMs = 0;
     let wasmTotalSumMs = 0;
-    let jsCheck;
+    let jsBigIntCheck;
+    let jsNumberCheck;
     let wasmCheck;
 
     for (let iter = 0; iter < ITERATIONS; iter++) {
       const t0 = performance.now();
-      jsCheck = runJsAggregation(dataset);
-      jsSumMs += performance.now() - t0;
+      jsBigIntCheck = runJsBigIntAggregation(dataset);
+      jsBigIntSumMs += performance.now() - t0;
+
+      const t1 = performance.now();
+      jsNumberCheck = runJsNumberAggregation(dataset);
+      jsNumberSumMs += performance.now() - t1;
 
       wasmCheck = runWasmAggregation(wasm, dataset);
       wasmMarshalSumMs += wasmCheck.marshalMs;
@@ -113,30 +139,33 @@ async function main() {
     }
 
     if (
-      jsCheck.totalUsdCents !== wasmCheck.totalUsdCents ||
-      jsCheck.totalUahCents !== wasmCheck.totalUahCents ||
-      jsCheck.newCount !== wasmCheck.newCount
+      jsBigIntCheck.totalUsdCents !== wasmCheck.totalUsdCents ||
+      jsBigIntCheck.totalUahCents !== wasmCheck.totalUahCents ||
+      jsBigIntCheck.newCount !== wasmCheck.newCount ||
+      jsNumberCheck.totalUsdCents !== wasmCheck.totalUsdCents
     ) {
       throw new Error(`Mismatch between JS and WASM results for size=${size}`);
     }
 
-    const jsAvg = jsSumMs / ITERATIONS;
+    const jsBigIntAvg = jsBigIntSumMs / ITERATIONS;
+    const jsNumberAvg = jsNumberSumMs / ITERATIONS;
     const wasmComputeAvg = wasmComputeSumMs / ITERATIONS;
     const wasmMarshalAvg = wasmMarshalSumMs / ITERATIONS;
     const wasmTotalAvg = wasmTotalSumMs / ITERATIONS;
 
     rows.push({
       items: size,
-      jsBigIntMs: Number(jsAvg.toFixed(3)),
+      jsNumberMs: Number(jsNumberAvg.toFixed(3)),
+      jsBigIntMs: Number(jsBigIntAvg.toFixed(3)),
       wasmComputeMs: Number(wasmComputeAvg.toFixed(3)),
       wasmMarshalMs: Number(wasmMarshalAvg.toFixed(3)),
       wasmTotalMs: Number(wasmTotalAvg.toFixed(3)),
-      computeSpeedup: `${(jsAvg / Math.max(wasmComputeAvg, 0.001)).toFixed(2)}x`,
-      endToEndSpeedup: `${(jsAvg / Math.max(wasmTotalAvg, 0.001)).toFixed(2)}x`,
+      vsBigInt: `${(jsBigIntAvg / Math.max(wasmTotalAvg, 0.001)).toFixed(2)}x`,
+      vsNumberCompute: `${(jsNumberAvg / Math.max(wasmComputeAvg, 0.001)).toFixed(2)}x`,
     });
   }
 
-  console.log('=== JS BigInt vs AssemblyScript WASM Benchmark (avg over 10 runs) ===');
+  console.log('=== JS (Number & BigInt) vs AssemblyScript WASM Benchmark (avg over 10 runs) ===');
   console.table(rows);
 }
 

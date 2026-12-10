@@ -8,13 +8,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { broadcastAuthEvent } from '@/lib/auth-broadcast';
+import { broadcastAuthEvent } from '@/lib/realtime/auth-broadcast';
 import {
   ActiveSessionsEvent,
   getSharedSocket,
   InventoryChangedEvent,
   isRecentLocalInventoryMutation,
-} from '@/lib/socket';
+} from '@/lib/realtime/socket';
 import { baseApi, refreshSessionSingleFlight } from '@/store/api';
 import { clearAuth } from '@/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';

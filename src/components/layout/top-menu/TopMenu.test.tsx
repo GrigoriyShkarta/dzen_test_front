@@ -55,7 +55,7 @@ class MockSocket {
 
 let mockSocket: MockSocket;
 
-vi.mock('@/lib/socket', () => ({
+vi.mock('@/lib/realtime/socket', () => ({
   getSharedSocket: () => mockSocket,
   isRecentLocalInventoryMutation: () => false,
 }));
