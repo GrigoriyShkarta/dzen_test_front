@@ -16,7 +16,14 @@ import {
 import { clearAuth, setCredentials } from './authSlice';
 import type { AppDispatch, RootState } from './index';
 
-const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'}/api`;
+// Use same-origin /api path in the browser (proxied via next.config.ts rewrites)
+// so httpOnly refresh cookies stay first-party across Vercel + Render deployments.
+const API_BASE_URL =
+  typeof window !== 'undefined' &&
+  window.location?.origin &&
+  window.location.origin !== 'null'
+    ? `${window.location.origin}/api`
+    : `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'}/api`;
 
 const SKIP_REAUTH_PREFIXES = [
   '/auth/login',
