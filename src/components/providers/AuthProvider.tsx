@@ -14,7 +14,11 @@ import {
   broadcastAuthEvent,
   subscribeAuthBroadcast,
 } from '@/lib/auth-broadcast';
-import { baseApi, refreshSessionSingleFlight } from '@/store/api';
+import {
+  baseApi,
+  notifyAuthSyncedFromBroadcast,
+  refreshSessionSingleFlight,
+} from '@/store/api';
 import { clearAuth, setAuthStatus, setCredentials } from '@/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 
@@ -59,6 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (event.type === 'AUTH_UPDATED') {
+        notifyAuthSyncedFromBroadcast(event.payload);
         dispatch(setCredentials(event.payload));
       }
     });

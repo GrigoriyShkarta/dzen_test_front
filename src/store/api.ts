@@ -44,19 +44,63 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+const AUTH_REFRESH_LOCK_NAME = 'dzen_auth_refresh';
+
 let refreshInFlight: Promise<AuthResponse | null> | null = null;
+let lastSyncedAuth: { auth: AuthResponse; syncedAt: number } | null = null;
 
 function shouldSkipReauth(args: string | FetchArgs): boolean {
   const url = typeof args === 'string' ? args : args.url;
   return SKIP_REAUTH_PREFIXES.some((prefix) => url.startsWith(prefix));
 }
 
+export function notifyAuthSyncedFromBroadcast(auth: AuthResponse): void {
+  lastSyncedAuth = { auth, syncedAt: Date.now() };
+}
+
+async function withCrossTabRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (
+    typeof navigator !== 'undefined' &&
+    'locks' in navigator &&
+    typeof navigator.locks?.request === 'function'
+  ) {
+    return navigator.locks.request(AUTH_REFRESH_LOCK_NAME, () => fn());
+  }
+  return fn();
+}
+
 export function refreshSessionSingleFlight(
   dispatch: AppDispatch,
+  getState?: () => RootState,
 ): Promise<AuthResponse | null> {
   if (!refreshInFlight) {
-    refreshInFlight = (async () => {
+    const startedAt = Date.now();
+    const tokenBeforeLock = getState?.().auth?.accessToken ?? null;
+
+    refreshInFlight = withCrossTabRefreshLock(async () => {
       try {
+        // Another browser tab may have completed token rotation while we waited for the Web Lock.
+        if (
+          lastSyncedAuth &&
+          lastSyncedAuth.syncedAt >= startedAt &&
+          lastSyncedAuth.auth.accessToken !== tokenBeforeLock
+        ) {
+          dispatch(setCredentials(lastSyncedAuth.auth));
+          return lastSyncedAuth.auth;
+        }
+
+        const currentAuth = getState?.().auth;
+        if (
+          currentAuth?.accessToken &&
+          currentAuth.user &&
+          currentAuth.accessToken !== tokenBeforeLock
+        ) {
+          return {
+            accessToken: currentAuth.accessToken,
+            user: currentAuth.user,
+          };
+        }
+
         const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
           method: 'POST',
           credentials: 'include',
@@ -71,6 +115,7 @@ export function refreshSessionSingleFlight(
           return null;
         }
 
+        lastSyncedAuth = { auth: authData, syncedAt: Date.now() };
         dispatch(setCredentials(authData));
         broadcastAuthEvent({ type: 'AUTH_UPDATED', payload: authData });
         return authData;
@@ -79,7 +124,7 @@ export function refreshSessionSingleFlight(
       } finally {
         refreshInFlight = null;
       }
-    })();
+    });
   }
 
   return refreshInFlight;
@@ -130,6 +175,7 @@ export const baseQueryWithReauth: BaseQueryFn<
 
   const refreshed = await refreshSessionSingleFlight(
     api.dispatch as AppDispatch,
+    () => api.getState() as RootState,
   );
   if (!refreshed) {
     api.dispatch(clearAuth());
@@ -143,6 +189,7 @@ export const baseQueryWithReauth: BaseQueryFn<
 
 export function resetRefreshStateForTests(): void {
   refreshInFlight = null;
+  lastSyncedAuth = null;
 }
 
 export const baseApi = createApi({

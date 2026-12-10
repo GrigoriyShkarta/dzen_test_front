@@ -1,7 +1,11 @@
+import type { ProductDto } from '@/features/products/types/product.types';
 import type {
+  DeleteResultDto,
+  PaginatedResponse,
   PriceDto,
-  ProductDto,
-} from '@/features/products/types/product.types';
+} from '@/types/common.types';
+
+export type { DeleteResultDto, PaginatedResponse, PriceDto };
 
 export interface OrderSummaryDto {
   id: number;
@@ -16,11 +20,6 @@ export interface OrderDetailDto extends OrderSummaryDto {
   products: ProductDto[];
 }
 
-export interface PaginatedResponse<T> {
-  items: T[];
-  total: number;
-}
-
 export interface OrdersQueryParams {
   search?: string;
   page?: number;
@@ -32,9 +31,4 @@ export interface CreateOrderPayload {
   description?: string;
   date?: string;
   warehouseId: number;
-}
-
-export interface DeleteResultDto {
-  deleted: boolean;
-  id: number;
 }

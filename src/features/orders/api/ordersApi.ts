@@ -1,3 +1,4 @@
+import { markLocalInventoryMutation } from '@/lib/socket';
 import { baseApi } from '@/store/api';
 import type {
   CreateOrderPayload,
@@ -60,6 +61,14 @@ export const ordersApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
+      async onQueryStarted(_arg, { queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          markLocalInventoryMutation('order', 'created', data.id);
+        } catch {
+          // Ignore failed mutation
+        }
+      },
       invalidatesTags: [
         { type: 'Orders', id: 'LIST' },
         { type: 'Warehouses', id: 'LIST' },
@@ -71,6 +80,14 @@ export const ordersApi = baseApi.injectEndpoints({
         url: `/orders/${id}`,
         method: 'DELETE',
       }),
+      async onQueryStarted(id, { queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          markLocalInventoryMutation('order', 'deleted', id);
+        } catch {
+          // Ignore failed mutation
+        }
+      },
       invalidatesTags: [
         { type: 'Orders', id: 'LIST' },
         { type: 'Products', id: 'LIST' },

@@ -1,12 +1,10 @@
 import { cookies } from 'next/headers';
-import type {
-  OrderSummaryDto,
-  PaginatedResponse,
-} from '@/features/orders/types/order.types';
+import type { OrderSummaryDto } from '@/features/orders/types/order.types';
 import type {
   ProductDto,
   ProductTypesDto,
 } from '@/features/products/types/product.types';
+import type { PaginatedResponse } from '@/types/common.types';
 import { DEFAULT_PAGE_SIZE } from '@/lib/helpers/pagination';
 
 const SSR_FETCH_TIMEOUT_MS = 2500;

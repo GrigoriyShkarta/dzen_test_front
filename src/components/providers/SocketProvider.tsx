@@ -13,6 +13,7 @@ import {
   ActiveSessionsEvent,
   getSharedSocket,
   InventoryChangedEvent,
+  isRecentLocalInventoryMutation,
 } from '@/lib/socket';
 import { baseApi, refreshSessionSingleFlight } from '@/store/api';
 import { clearAuth } from '@/store/authSlice';
@@ -22,6 +23,43 @@ export type SocketConnectionStatus =
   | 'connecting'
   | 'connected'
   | 'disconnected';
+
+export type InventoryInvalidationTag =
+  | { type: 'Orders'; id: 'LIST' }
+  | { type: 'Order'; id: number }
+  | { type: 'Products'; id: 'LIST' }
+  | { type: 'ProductTypes'; id: 'LIST' }
+  | { type: 'Analytics'; id: 'SUMMARY' }
+  | { type: 'Warehouses'; id: 'LIST' };
+
+export const SOCKET_INVALIDATION_BATCH_MS = 250;
+
+export function getInvalidationTagsForEvent(
+  payload: InventoryChangedEvent,
+): InventoryInvalidationTag[] {
+  if (payload.entity === 'order') {
+    const tags: InventoryInvalidationTag[] = [
+      { type: 'Orders', id: 'LIST' },
+      { type: 'Analytics', id: 'SUMMARY' },
+      { type: 'Warehouses', id: 'LIST' },
+    ];
+    if (payload.action === 'deleted') {
+      tags.push({ type: 'Products', id: 'LIST' });
+      tags.push({ type: 'ProductTypes', id: 'LIST' });
+    } else {
+      tags.push({ type: 'Order', id: payload.orderId });
+    }
+    return tags;
+  }
+
+  return [
+    { type: 'Products', id: 'LIST' },
+    { type: 'ProductTypes', id: 'LIST' },
+    { type: 'Orders', id: 'LIST' },
+    { type: 'Order', id: payload.orderId },
+    { type: 'Analytics', id: 'SUMMARY' },
+  ];
+}
 
 interface SocketContextValue {
   activeSessions: number | null;
@@ -42,26 +80,61 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   const refreshingSocketRef = useRef(false);
   const accessTokenRef = useRef<string | null>(accessToken);
   const wasAuthenticatedRef = useRef(false);
+  const hadDisconnectRef = useRef(false);
 
   // Effect 1: Single persistent Socket.IO connection lifecycle (connects even before login for presence)
   useEffect(() => {
     const socket = getSharedSocket();
     let timerId: number | undefined;
+    let batchTimerId: number | undefined;
+    const pendingTags = new Map<string, InventoryInvalidationTag>();
+
+    const flushPendingInvalidations = () => {
+      batchTimerId = undefined;
+      if (pendingTags.size === 0) {
+        return;
+      }
+      const tagsToInvalidate = Array.from(pendingTags.values());
+      pendingTags.clear();
+      dispatch(baseApi.util.invalidateTags(tagsToInvalidate));
+    };
+
+    const enqueueInvalidationTags = (tags: InventoryInvalidationTag[]) => {
+      for (const tag of tags) {
+        pendingTags.set(`${tag.type}:${tag.id}`, tag);
+      }
+      if (batchTimerId === undefined) {
+        batchTimerId = window.setTimeout(
+          flushPendingInvalidations,
+          SOCKET_INVALIDATION_BATCH_MS,
+        );
+      }
+    };
 
     const handleConnect = () => {
       refreshingSocketRef.current = false;
       setStatus('connected');
       if (accessTokenRef.current) {
         socket.emit('auth:refresh', { token: accessTokenRef.current });
+        if (hadDisconnectRef.current) {
+          hadDisconnectRef.current = false;
+          enqueueInvalidationTags([
+            { type: 'Orders', id: 'LIST' },
+            { type: 'Products', id: 'LIST' },
+            { type: 'Analytics', id: 'SUMMARY' },
+          ]);
+        }
       }
       socket.emit('sessions:sync');
     };
 
     const handleDisconnect = () => {
+      hadDisconnectRef.current = true;
       setStatus('disconnected');
     };
 
     const handleConnectError = (error?: Error) => {
+      hadDisconnectRef.current = true;
       setStatus('disconnected');
       if (
         error?.message === 'Unauthorized' &&
@@ -100,20 +173,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (!payload || typeof payload.orderId !== 'number') {
         return;
       }
-      const isDeletedOrder =
-        payload.entity === 'order' && payload.action === 'deleted';
-      dispatch(
-        baseApi.util.invalidateTags([
-          { type: 'Orders', id: 'LIST' },
-          ...(isDeletedOrder
-            ? []
-            : [{ type: 'Order' as const, id: payload.orderId }]),
-          { type: 'Products', id: 'LIST' },
-          { type: 'ProductTypes', id: 'LIST' },
-          { type: 'Analytics', id: 'SUMMARY' },
-          { type: 'Warehouses', id: 'LIST' },
-        ]),
-      );
+      if (isRecentLocalInventoryMutation(payload)) {
+        return;
+      }
+      enqueueInvalidationTags(getInvalidationTagsForEvent(payload));
     };
 
     socket.on('connect', handleConnect);
@@ -143,6 +206,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       if (timerId !== undefined) {
         window.clearTimeout(timerId);
       }
+      if (batchTimerId !== undefined) {
+        window.clearTimeout(batchTimerId);
+      }
+      pendingTags.clear();
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('connect_error', handleConnectError);
@@ -156,10 +223,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   // Effect 2: Sync JWT token changes over the existing socket without disconnecting/flickering
   useEffect(() => {
     const socket = getSharedSocket();
-    const isAuthenticated = authStatus === 'authenticated' && Boolean(accessToken);
+    const isAuthenticated =
+      authStatus === 'authenticated' && Boolean(accessToken);
 
     accessTokenRef.current = isAuthenticated ? accessToken : null;
-    socket.auth = isAuthenticated && accessToken ? { token: accessToken } : {};
+    socket.auth =
+      isAuthenticated && accessToken ? { token: accessToken } : {};
 
     if (isAuthenticated && accessToken) {
       wasAuthenticatedRef.current = true;

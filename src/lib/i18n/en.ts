@@ -192,6 +192,7 @@ export const enDictionary: Dictionary = {
     conditionLabel: 'Condition',
     conditionNew: 'New',
     conditionUsed: 'Used',
+    pageSummaryPrefix: 'Current page ({pageCount} of {totalCount})',
     guaranteeStartLabel: 'Warranty from *',
     guaranteeEndLabel: 'Warranty to *',
     priceUsdLabel: 'Price (USD) *',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
@@ -9,27 +9,27 @@ import {
   Loader,
   Pagination,
   ProductThumb,
-  Select,
 } from '@/components/ui';
 import {
-  useDeleteProductMutation,
+  productsApi,
   useGetProductsQuery,
   useGetProductTypesQuery,
 } from '@/features/products/api/productsApi';
 import { ProductRow } from '@/features/products/components/ProductRow/ProductRow';
+import { ProductsToolbar } from '@/features/products/components/ProductsToolbar/ProductsToolbar';
 import { useInventorySummary } from '@/features/products/hooks/useInventorySummary';
-import type { PaginatedResponse } from '@/features/orders/types/order.types';
+import { useProductDeletion } from '@/features/products/hooks/useProductDeletion';
 import type {
   ProductDto,
   ProductTypesDto,
 } from '@/features/products/types/product.types';
-import { formatCurrencyAmount } from '@/lib/currency-format';
 import {
   cn,
   formatSerialNumber,
-  getPaginationBounds,
   getProductDotVariant,
 } from '@/lib/helpers';
+import { DEFAULT_PAGE_SIZE } from '@/lib/helpers/pagination';
+import { usePaginationClamp } from '@/lib/helpers/usePaginationClamp';
 import { useI18n } from '@/lib/i18n';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
@@ -39,7 +39,7 @@ import {
   setProductTypeFilter,
   setSelectedOrderId,
 } from '@/store/uiSlice';
-import pageHeaderStyles from '@/styles/page-header.module.scss';
+import type { PaginatedResponse } from '@/types/common.types';
 import styles from './ProductsPageClient.module.scss';
 
 const ConfirmDeleteModal = dynamic(() =>
@@ -47,6 +47,14 @@ const ConfirmDeleteModal = dynamic(() =>
     (mod) => mod.ConfirmDeleteModal,
   ),
 );
+
+const DEFAULT_SSR_PRODUCTS_ARGS = {
+  type: undefined,
+  specification: undefined,
+  search: undefined,
+  page: 1,
+  limit: DEFAULT_PAGE_SIZE,
+};
 
 interface ProductsPageClientProps {
   initialProductsData?: PaginatedResponse<ProductDto>;
@@ -72,27 +80,85 @@ export function ProductsPageClient({
     (state) => state.ui.productsPageSize,
   );
 
-  const { data: queriedTypesData } = useGetProductTypesQuery();
+  const canUseInitialData =
+    !productTypeFilter &&
+    !productSpecificationFilter &&
+    !searchQuery &&
+    productsPage === 1 &&
+    productsPageSize === DEFAULT_PAGE_SIZE;
+
+  const hasHydratedProducts = useAppSelector((state) => {
+    if (!initialProductsData || !productsApi?.endpoints?.getProducts) {
+      return false;
+    }
+    return Boolean(
+      productsApi.endpoints.getProducts.select(DEFAULT_SSR_PRODUCTS_ARGS)(state)
+        .data,
+    );
+  });
+  const hasHydratedTypes = useAppSelector((state) => {
+    if (!initialTypesData || !productsApi?.endpoints?.getProductTypes) {
+      return false;
+    }
+    return Boolean(
+      productsApi.endpoints.getProductTypes.select(undefined)(state).data,
+    );
+  });
+  const hydratedProductsRef = useRef(false);
+  const hydratedTypesRef = useRef(false);
+
+  useEffect(() => {
+    if (!initialProductsData && !initialTypesData) return;
+    if (!productsApi?.util?.upsertQueryData) return;
+    if (initialProductsData && !hydratedProductsRef.current) {
+      hydratedProductsRef.current = true;
+      dispatch(
+        productsApi.util.upsertQueryData(
+          'getProducts',
+          DEFAULT_SSR_PRODUCTS_ARGS,
+          initialProductsData,
+        ),
+      );
+    }
+    if (initialTypesData && !hydratedTypesRef.current) {
+      hydratedTypesRef.current = true;
+      dispatch(
+        productsApi.util.upsertQueryData(
+          'getProductTypes',
+          undefined,
+          initialTypesData,
+        ),
+      );
+    }
+  }, [dispatch, initialProductsData, initialTypesData]);
+
+  const { data: queriedTypesData } = useGetProductTypesQuery(undefined, {
+    skip: Boolean(initialTypesData) && !hasHydratedTypes,
+  });
   const typesData = queriedTypesData ?? initialTypesData;
+
   const {
     data: queriedProductsData,
     isLoading: isQueryLoading,
     isFetching,
     isError,
     refetch,
-  } = useGetProductsQuery({
-    type: productTypeFilter || undefined,
-    specification: productSpecificationFilter || undefined,
-    search: searchQuery || undefined,
-    page: productsPage,
-    limit: productsPageSize,
-  });
+  } = useGetProductsQuery(
+    {
+      type: productTypeFilter || undefined,
+      specification: productSpecificationFilter || undefined,
+      search: searchQuery || undefined,
+      page: productsPage,
+      limit: productsPageSize,
+    },
+    {
+      skip:
+        Boolean(initialProductsData) &&
+        canUseInitialData &&
+        !hasHydratedProducts,
+    },
+  );
 
-  const canUseInitialData =
-    !productTypeFilter &&
-    !productSpecificationFilter &&
-    !searchQuery &&
-    productsPage === 1;
   const productsData =
     queriedProductsData ??
     (canUseInitialData ? initialProductsData : undefined);
@@ -105,114 +171,42 @@ export function ProductsPageClient({
     ? productsData.length
     : (productsData?.total ?? 0);
 
-  useEffect(() => {
-    if (isLoading || isFetching || !productsData) return;
-    const { totalPages } = getPaginationBounds(
-      productsPage,
-      productsPageSize,
-      totalProducts,
-    );
-    if (productsPage > totalPages) {
-      dispatch(setProductsPage(totalPages));
-    }
-  }, [
-    productsData,
-    isLoading,
-    isFetching,
-    productsPage,
-    productsPageSize,
-    totalProducts,
-    dispatch,
-  ]);
-
-  const [deleteProduct, { isLoading: isDeleting }] =
-    useDeleteProductMutation();
-  const [productToDelete, setProductToDelete] = useState<ProductDto | null>(
-    null,
+  const handleClampPage = useCallback(
+    (page: number) => {
+      dispatch(setProductsPage(page));
+    },
+    [dispatch],
   );
-  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const typeOptions = [
-    { value: '', label: t.products.allTypesOption },
-    ...(typesData?.types ?? []).map((type) => ({
-      value: type,
-      label: type,
-    })),
-  ];
+  usePaginationClamp({
+    page: productsPage,
+    pageSize: productsPageSize,
+    totalItems: totalProducts,
+    isReady: !isLoading && !isFetching && Boolean(productsData),
+    onClampPage: handleClampPage,
+  });
 
-  const specificationOptions = [
-    { value: '', label: t.products.allSpecificationsOption },
-    ...(typesData?.specifications ?? []).map((spec) => ({
-      value: spec,
-      label: spec,
-    })),
-  ];
-
-  const productCount = totalProducts;
+  const deletion = useProductDeletion();
   const inventorySummary = useInventorySummary(products);
-  const summaryTooltip = inventorySummary
-    ? `∑ ${formatCurrencyAmount(inventorySummary.totalUsd, 'USD')} / ${formatCurrencyAmount(inventorySummary.totalUah, 'UAH')} • ${t.products.conditionNew}: ${inventorySummary.newCount}, ${t.products.conditionUsed}: ${inventorySummary.usedCount}`
-    : undefined;
 
   const handleNavigateToOrder = (orderId: number) => {
     dispatch(setSelectedOrderId(orderId));
     router.push('/orders');
   };
 
-  const handleConfirmDelete = async () => {
-    if (!productToDelete || isDeleting) return;
-    setDeleteError(null);
-
-    try {
-      await deleteProduct({
-        id: productToDelete.id,
-        orderId: productToDelete.orderId,
-      }).unwrap();
-      setProductToDelete(null);
-    } catch {
-      setDeleteError(t.products.deleteProductError);
-    }
-  };
-
   return (
     <div>
-      <div className={pageHeaderStyles['page-header']}>
-        <h1
-          className={pageHeaderStyles['page-header__title']}
-          title={summaryTooltip}
-          data-wasm-engine={inventorySummary?.engine}
-        >
-          {t.products.pageTitle} / {productCount}
-        </h1>
-
-        <Select
-          id="product-type-filter"
-          label={t.products.typeFilterLabel}
-          inline
-          selectSize="sm"
-          wrapperClassName={pageHeaderStyles['page-header__filter']}
-          selectClassName={pageHeaderStyles['page-header__filter-select']}
-          options={typeOptions}
-          value={productTypeFilter}
-          onChange={(event) =>
-            dispatch(setProductTypeFilter(event.target.value))
-          }
-        />
-
-        <Select
-          id="product-specification-filter"
-          label={t.products.specificationFilterLabel}
-          inline
-          selectSize="sm"
-          wrapperClassName={pageHeaderStyles['page-header__filter']}
-          selectClassName={pageHeaderStyles['page-header__filter-select']}
-          options={specificationOptions}
-          value={productSpecificationFilter}
-          onChange={(event) =>
-            dispatch(setProductSpecificationFilter(event.target.value))
-          }
-        />
-      </div>
+      <ProductsToolbar
+        totalProducts={totalProducts}
+        inventorySummary={inventorySummary}
+        typesData={typesData}
+        productTypeFilter={productTypeFilter}
+        productSpecificationFilter={productSpecificationFilter}
+        onTypeFilterChange={(value) => dispatch(setProductTypeFilter(value))}
+        onSpecificationFilterChange={(value) =>
+          dispatch(setProductSpecificationFilter(value))
+        }
+      />
 
       {isLoading && <Loader label={t.products.loading} />}
 
@@ -249,10 +243,7 @@ export function ProductsPageClient({
                   key={product.id}
                   product={product}
                   onNavigateToOrder={handleNavigateToOrder}
-                  onRequestDelete={(target) => {
-                    setDeleteError(null);
-                    setProductToDelete(target);
-                  }}
+                  onRequestDelete={deletion.requestDelete}
                 />
               ))}
             </div>
@@ -269,27 +260,26 @@ export function ProductsPageClient({
         </>
       )}
 
-      {productToDelete !== null && (
+      {deletion.productToDelete !== null && (
         <ConfirmDeleteModal
           isOpen
           title={t.products.deleteProductConfirmTitle}
-          itemTitle={productToDelete.title}
-          itemSubtitle={formatSerialNumber(productToDelete.serialNumber)}
-          statusVariant={getProductDotVariant(productToDelete.isNew)}
+          itemTitle={deletion.productToDelete.title}
+          itemSubtitle={formatSerialNumber(
+            deletion.productToDelete.serialNumber,
+          )}
+          statusVariant={getProductDotVariant(deletion.productToDelete.isNew)}
           thumbnail={
             <ProductThumb
-              photo={productToDelete.photo}
-              type={productToDelete.type}
-              title={productToDelete.title}
+              photo={deletion.productToDelete.photo}
+              type={deletion.productToDelete.type}
+              title={deletion.productToDelete.title}
             />
           }
-          isDeleting={isDeleting}
-          errorMessage={deleteError}
-          onCancel={() => {
-            setDeleteError(null);
-            setProductToDelete(null);
-          }}
-          onConfirm={() => void handleConfirmDelete()}
+          isDeleting={deletion.isDeleting}
+          errorMessage={deletion.deleteError}
+          onCancel={deletion.cancelDelete}
+          onConfirm={() => void deletion.confirmDelete()}
         />
       )}
     </div>

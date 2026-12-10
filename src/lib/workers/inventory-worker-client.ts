@@ -8,9 +8,12 @@ import type {
   InventoryWorkerResponse,
 } from '@/workers/inventory-worker.types';
 
+export const DEFAULT_WORKER_TIMEOUT_MS = 5_000;
+
 interface PendingRequest {
   resolve: (summary: InventoryBatchSummary) => void;
   reject: (reason: Error) => void;
+  timeoutId: ReturnType<typeof setTimeout>;
 }
 
 let sharedWorker: Worker | null = null;
@@ -18,7 +21,10 @@ let nextRequestId = 1;
 const pendingRequests = new Map<number, PendingRequest>();
 
 function rejectAllPending(error: Error): void {
-  pendingRequests.forEach(({ reject }) => reject(error));
+  pendingRequests.forEach(({ reject, timeoutId }) => {
+    clearTimeout(timeoutId);
+    reject(error);
+  });
   pendingRequests.clear();
 }
 
@@ -48,6 +54,7 @@ function getOrCreateWorker(): Worker | null {
         return;
       }
       pendingRequests.delete(response.id);
+      clearTimeout(pending.timeoutId);
 
       if (!response.ok) {
         pending.reject(new Error(response.error));
@@ -87,12 +94,17 @@ export function terminateInventoryWorker(): void {
 
 export async function aggregateInventoryInWorker(
   items: readonly BatchInventoryItem[],
+  options?: { timeoutMs?: number },
 ): Promise<InventoryBatchSummary> {
   const worker = getOrCreateWorker();
   if (!worker) {
     return aggregateInventoryBatch(items);
   }
 
+  const timeoutMs =
+    options?.timeoutMs !== undefined && options.timeoutMs > 0
+      ? options.timeoutMs
+      : DEFAULT_WORKER_TIMEOUT_MS;
   const id = nextRequestId++;
   const payload: InventoryWorkerRequest = {
     id,
@@ -105,7 +117,16 @@ export async function aggregateInventoryInWorker(
 
   try {
     return await new Promise<InventoryBatchSummary>((resolve, reject) => {
-      pendingRequests.set(id, { resolve, reject });
+      const timeoutId = setTimeout(() => {
+        if (!pendingRequests.has(id)) {
+          return;
+        }
+        pendingRequests.delete(id);
+        terminateInventoryWorker();
+        reject(new Error(`Inventory Web Worker timed out after ${timeoutMs}ms`));
+      }, timeoutMs);
+
+      pendingRequests.set(id, { resolve, reject, timeoutId });
       worker.postMessage(payload);
     });
   } catch {

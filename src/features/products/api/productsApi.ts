@@ -1,7 +1,8 @@
 import type {
   DeleteResultDto,
   PaginatedResponse,
-} from '@/features/orders/types/order.types';
+} from '@/types/common.types';
+import { markLocalInventoryMutation } from '@/lib/socket';
 import { baseApi } from '@/store/api';
 import type {
   CreateProductPayload,
@@ -75,11 +76,20 @@ export const productsApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
+      async onQueryStarted(arg, { queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          markLocalInventoryMutation('product', 'created', arg.orderId);
+        } catch {
+          // Ignore failed mutation
+        }
+      },
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Products', id: 'LIST' },
         { type: 'ProductTypes', id: 'LIST' },
         { type: 'Orders', id: 'LIST' },
         { type: 'Order', id: arg.orderId },
+        { type: 'Analytics', id: 'SUMMARY' },
       ],
     }),
     deleteProduct: builder.mutation<
@@ -90,11 +100,20 @@ export const productsApi = baseApi.injectEndpoints({
         url: `/products/${id}`,
         method: 'DELETE',
       }),
+      async onQueryStarted(arg, { queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          markLocalInventoryMutation('product', 'deleted', arg.orderId);
+        } catch {
+          // Ignore failed mutation
+        }
+      },
       invalidatesTags: (_result, _error, arg) => [
         { type: 'Products', id: 'LIST' },
         { type: 'Products', id: arg.id },
         { type: 'ProductTypes', id: 'LIST' },
         { type: 'Orders', id: 'LIST' },
+        { type: 'Analytics', id: 'SUMMARY' },
         ...(arg.orderId ? [{ type: 'Order' as const, id: arg.orderId }] : []),
       ],
     }),

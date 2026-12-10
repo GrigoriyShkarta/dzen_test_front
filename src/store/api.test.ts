@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   baseQueryWithReauth,
+  notifyAuthSyncedFromBroadcast,
   refreshSessionSingleFlight,
   resetRefreshStateForTests,
 } from './api';
@@ -180,5 +181,58 @@ describe('baseQueryWithReauth & refreshSessionSingleFlight', () => {
     expect(result.error?.status).toBe(401);
     expect(store.getState().auth.status).toBe('unauthenticated');
     expect(store.getState().auth.accessToken).toBeNull();
+  });
+
+  it('reuses credentials broadcast by another tab while waiting on Web Lock without issuing a duplicate refresh', async () => {
+    const store = makeStore();
+    store.dispatch(
+      setCredentials({
+        accessToken: 'expired-token',
+        user: {
+          id: 1,
+          email: 'demo@inventory.local',
+          name: 'Demo User',
+          role: 'ADMIN',
+        },
+      }),
+    );
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const requestLock = vi.fn(
+      async (_name: string, callback: () => Promise<unknown>) => {
+        notifyAuthSyncedFromBroadcast({
+          accessToken: 'rotated-by-other-tab',
+          user: {
+            id: 1,
+            email: 'demo@inventory.local',
+            name: 'Demo User',
+            role: 'ADMIN',
+          },
+        });
+        return callback();
+      },
+    );
+
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: requestLock },
+    });
+
+    const refreshed = await refreshSessionSingleFlight(
+      store.dispatch,
+      store.getState,
+    );
+
+    expect(requestLock).toHaveBeenCalledWith(
+      'dzen_auth_refresh',
+      expect.any(Function),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(refreshed?.accessToken).toBe('rotated-by-other-tab');
+    expect(store.getState().auth.accessToken).toBe('rotated-by-other-tab');
+
+    Reflect.deleteProperty(navigator, 'locks');
   });
 });

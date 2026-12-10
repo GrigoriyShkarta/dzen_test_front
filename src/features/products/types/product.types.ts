@@ -1,8 +1,6 @@
-export interface PriceDto {
-  value: number;
-  symbol: string;
-  isDefault: boolean;
-}
+import type { PriceDto } from '@/types/common.types';
+
+export type { PriceDto };
 
 export interface GuaranteeDto {
   start: string;

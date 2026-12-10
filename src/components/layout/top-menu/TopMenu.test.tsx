@@ -1,7 +1,10 @@
 import { Provider } from 'react-redux';
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SocketProvider } from '@/components/providers/SocketProvider';
+import {
+  SOCKET_INVALIDATION_BATCH_MS,
+  SocketProvider,
+} from '@/components/providers/SocketProvider';
 import { makeStore } from '@/store';
 import { baseApi } from '@/store/api';
 import { clearAuth, setCredentials } from '@/store/authSlice';
@@ -54,6 +57,7 @@ let mockSocket: MockSocket;
 
 vi.mock('@/lib/socket', () => ({
   getSharedSocket: () => mockSocket,
+  isRecentLocalInventoryMutation: () => false,
 }));
 
 describe('TopMenu & SocketProvider', () => {
@@ -229,16 +233,17 @@ describe('TopMenu & SocketProvider', () => {
         orderId: 7,
         timestamp: '2026-12-08T14:20:00.000Z',
       });
+      vi.advanceTimersByTime(SOCKET_INVALIDATION_BATCH_MS);
     });
 
-    expect(invalidateSpy).toHaveBeenCalledWith([
-      { type: 'Orders', id: 'LIST' },
-      { type: 'Order', id: 7 },
-      { type: 'Products', id: 'LIST' },
-      { type: 'ProductTypes', id: 'LIST' },
-      { type: 'Analytics', id: 'SUMMARY' },
-      { type: 'Warehouses', id: 'LIST' },
-    ]);
+    expect(invalidateSpy).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { type: 'Orders', id: 'LIST' },
+        { type: 'Order', id: 7 },
+        { type: 'Analytics', id: 'SUMMARY' },
+        { type: 'Warehouses', id: 'LIST' },
+      ]),
+    );
     expect(dispatchSpy).toHaveBeenCalled();
 
     invalidateSpy.mockClear();
@@ -250,14 +255,17 @@ describe('TopMenu & SocketProvider', () => {
         orderId: 7,
         timestamp: '2026-12-08T14:21:00.000Z',
       });
+      vi.advanceTimersByTime(SOCKET_INVALIDATION_BATCH_MS);
     });
 
-    expect(invalidateSpy).toHaveBeenCalledWith([
-      { type: 'Orders', id: 'LIST' },
-      { type: 'Products', id: 'LIST' },
-      { type: 'ProductTypes', id: 'LIST' },
-      { type: 'Analytics', id: 'SUMMARY' },
-      { type: 'Warehouses', id: 'LIST' },
-    ]);
+    expect(invalidateSpy).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { type: 'Orders', id: 'LIST' },
+        { type: 'Products', id: 'LIST' },
+        { type: 'ProductTypes', id: 'LIST' },
+        { type: 'Analytics', id: 'SUMMARY' },
+        { type: 'Warehouses', id: 'LIST' },
+      ]),
+    );
   });
 });

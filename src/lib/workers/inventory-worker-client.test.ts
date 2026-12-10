@@ -114,4 +114,27 @@ describe('inventory-worker-client', () => {
     expect(recoveredResult.totalUsd).toBe(150);
     expect(recoveredResult.totalUah).toBe(6201);
   });
+
+  it('terminates a hung Worker after timeout and falls back to main-thread aggregation', async () => {
+    const terminateSpy = vi.fn();
+
+    class HungWorker {
+      onmessage: ((event: MessageEvent<InventoryWorkerResponse>) => void) | null =
+        null;
+      onerror: ((event: ErrorEvent) => void) | null = null;
+      terminate = terminateSpy;
+      postMessage = vi.fn();
+    }
+
+    vi.stubGlobal('Worker', HungWorker);
+
+    const result = await aggregateInventoryInWorker(sampleItems, {
+      timeoutMs: 25,
+    });
+
+    expect(terminateSpy).toHaveBeenCalledTimes(1);
+    expect(result.count).toBe(2);
+    expect(result.totalUsd).toBe(150);
+    expect(result.totalUah).toBe(6201);
+  });
 });

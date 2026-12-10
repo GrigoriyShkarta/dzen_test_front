@@ -192,6 +192,7 @@ export const ruDictionary: Dictionary = {
     conditionLabel: 'Состояние',
     conditionNew: 'новый',
     conditionUsed: 'Б / У',
+    pageSummaryPrefix: 'Текущая страница ({pageCount} из {totalCount})',
     guaranteeStartLabel: 'Гарантия с *',
     guaranteeEndLabel: 'Гарантия по *',
     priceUsdLabel: 'Цена (USD) *',

@@ -190,6 +190,7 @@ export interface Dictionary {
     conditionLabel: string;
     conditionNew: string;
     conditionUsed: string;
+    pageSummaryPrefix: string;
     guaranteeStartLabel: string;
     guaranteeEndLabel: string;
     priceUsdLabel: string;

@@ -34,11 +34,32 @@ const nextConfig: NextConfig = {
       'http://localhost:4000'
     ).replace(/\/+$/, '');
 
+    const analyticsZoneUrl = process.env.ANALYTICS_ZONE_URL?.trim().replace(
+      /\/+$/,
+      '',
+    );
+
     return [
       {
         source: '/api/:path*',
         destination: `${backendUrl}/api/:path*`,
       },
+      ...(analyticsZoneUrl
+        ? [
+            {
+              source: '/analytics',
+              destination: `${analyticsZoneUrl}/analytics`,
+            },
+            {
+              source: '/analytics/:path*',
+              destination: `${analyticsZoneUrl}/analytics/:path*`,
+            },
+            {
+              source: '/analytics-static/:path*',
+              destination: `${analyticsZoneUrl}/analytics-static/:path*`,
+            },
+          ]
+        : []),
     ];
   },
   async headers() {
