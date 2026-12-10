@@ -1,26 +1,27 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button, Input, Modal, Select } from '@/components/ui';
-import { useCreateProductMutation } from '@/features/products/api/productsApi';
+import { useUsdUahRate } from '@/features/orders/hooks/useUsdUahRate';
+import {
+  useCreateProductMutation,
+  useUploadProductImageMutation,
+} from '@/features/products/api/productsApi';
 import {
   buildCreateProductSchema,
   CreateProductFormInput,
   CreateProductFormValues,
 } from '@/features/products/schemas/product.schema';
 import {
-  fetchUsdUahRate,
-  getFallbackUsdUahRate,
-  type UsdUahRateInfo,
-} from '@/lib/exchange-rate';
-import {
   convertUahToUsd,
   convertUsdToUah,
   sanitizePriceInput,
 } from '@/lib/helpers';
 import { useI18n } from '@/lib/i18n';
+import { compressProductImage } from '@/lib/image-compress';
+import { ProductPhotoField } from './ProductPhotoField';
 
 interface CreateProductModalProps {
   isOpen: boolean;
@@ -36,26 +37,14 @@ export function CreateProductModal({
   'use no memo';
   const { t } = useI18n();
   const [createProduct, { isLoading }] = useCreateProductMutation();
+  const [uploadProductImage, { isLoading: isUploadingImage }] =
+    useUploadProductImageMutation();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [rateInfo, setRateInfo] = useState<UsdUahRateInfo>(() => ({
-    rate: getFallbackUsdUahRate(),
-    source: 'fallback',
-  }));
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [photoResetKey, setPhotoResetKey] = useState(0);
+  const isBusy = isLoading || isUploadingImage;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    let cancelled = false;
-
-    void fetchUsdUahRate().then((info) => {
-      if (!cancelled) {
-        setRateInfo(info);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen]);
+  const { rate, rateHintText } = useUsdUahRate(isOpen, t.products);
 
   const schema = useMemo(
     () => buildCreateProductSchema(t.validation),
@@ -101,14 +90,12 @@ export function CreateProductModal({
         const result = field.onChange(event);
 
         if (name === 'priceUsd') {
-          const convertedUah = convertUsdToUah(sanitized, rateInfo.rate);
-          setValue('priceUah', convertedUah, {
+          setValue('priceUah', convertUsdToUah(sanitized, rate), {
             shouldDirty: true,
             shouldValidate: Boolean(errors.priceUah),
           });
         } else {
-          const convertedUsd = convertUahToUsd(sanitized, rateInfo.rate);
-          setValue('priceUsd', convertedUsd, {
+          setValue('priceUsd', convertUahToUsd(sanitized, rate), {
             shouldDirty: true,
             shouldValidate: Boolean(errors.priceUsd),
           });
@@ -119,31 +106,40 @@ export function CreateProductModal({
     };
   };
 
-  const priceUsdField = registerPriceField('priceUsd');
-  const priceUahField = registerPriceField('priceUah');
-
-  const rateLabelTemplate =
-    rateInfo.source === 'nbu'
-      ? t.products.exchangeRateNbuHint
-      : t.products.exchangeRateFallbackHint;
-  const rateHintText = rateLabelTemplate.replace(
-    '{rate}',
-    rateInfo.rate.toFixed(2),
-  );
-
   if (!isOpen || orderId === null) {
     return null;
   }
 
-  const handleClose = () => {
-    if (isLoading) return;
+  const resetFormState = () => {
+    setSelectedFile(null);
+    setPhotoResetKey((prev) => prev + 1);
     setSubmitError(null);
     reset();
+  };
+
+  const handleClose = () => {
+    if (isBusy) return;
+    resetFormState();
     onClose();
   };
 
   const onSubmit = async (values: CreateProductFormValues) => {
     setSubmitError(null);
+    let photoUrl: string | undefined;
+
+    if (selectedFile) {
+      const compressedFile = await compressProductImage(selectedFile);
+      const formData = new FormData();
+      formData.append('file', compressedFile);
+      try {
+        const uploaded = await uploadProductImage(formData).unwrap();
+        photoUrl = uploaded.url;
+      } catch {
+        setSubmitError(t.products.photoUploadError);
+        return;
+      }
+    }
+
     try {
       await createProduct({
         title: values.title,
@@ -151,6 +147,7 @@ export function CreateProductModal({
         type: values.type,
         specification: values.specification,
         isNew: values.isNew === 'true',
+        photo: photoUrl,
         orderId,
         guaranteeStart: new Date(values.guaranteeStart).toISOString(),
         guaranteeEnd: new Date(values.guaranteeEnd).toISOString(),
@@ -159,7 +156,7 @@ export function CreateProductModal({
           { value: values.priceUah, symbol: 'UAH', isDefault: true },
         ],
       }).unwrap();
-      reset();
+      resetFormState();
       onClose();
     } catch {
       setSubmitError(t.products.createError);
@@ -171,18 +168,18 @@ export function CreateProductModal({
       isOpen={isOpen}
       title={t.products.createModalTitle}
       closeAriaLabel={t.products.createModalCloseAria}
-      isBusy={isLoading}
+      isBusy={isBusy}
       onClose={handleClose}
       onSubmit={handleSubmit(onSubmit)}
       footer={
         <>
-          <Button variant="cancel" disabled={isLoading} onClick={handleClose}>
+          <Button variant="cancel" disabled={isBusy} onClick={handleClose}>
             {t.common.cancel}
           </Button>
           <Button
             type="submit"
             variant="pill-success"
-            isLoading={isLoading}
+            isLoading={isBusy}
             loadingText={t.common.saving}
           >
             {t.common.add}
@@ -261,7 +258,7 @@ export function CreateProductModal({
           label={t.products.priceUsdLabel}
           wrapperClassName="col-md-6"
           error={errors.priceUsd?.message}
-          {...priceUsdField}
+          {...registerPriceField('priceUsd')}
         />
 
         <Input
@@ -271,7 +268,7 @@ export function CreateProductModal({
           label={t.products.priceUahLabel}
           wrapperClassName="col-md-6"
           error={errors.priceUah?.message}
-          {...priceUahField}
+          {...registerPriceField('priceUah')}
         />
 
         <div className="col-12 mt-1">
@@ -279,6 +276,13 @@ export function CreateProductModal({
             {rateHintText}
           </small>
         </div>
+
+        <ProductPhotoField
+          file={selectedFile}
+          disabled={isBusy}
+          resetKey={photoResetKey}
+          onChange={setSelectedFile}
+        />
       </div>
 
       {submitError && (

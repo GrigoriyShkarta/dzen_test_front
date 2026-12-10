@@ -196,6 +196,12 @@ export interface Dictionary {
     priceUahLabel: string;
     exchangeRateNbuHint: string;
     exchangeRateFallbackHint: string;
+    photoLabel: string;
+    photoHint: string;
+    photoRemoveButton: string;
+    photoInvalidType: string;
+    photoTooLarge: string;
+    photoUploadError: string;
     createError: string;
   };
   pagination: {

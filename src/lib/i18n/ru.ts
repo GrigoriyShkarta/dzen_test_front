@@ -198,6 +198,12 @@ export const ruDictionary: Dictionary = {
     priceUahLabel: 'Цена (UAH) *',
     exchangeRateNbuHint: 'Автопересчёт по курсу НБУ: 1 USD = {rate} UAH',
     exchangeRateFallbackHint: 'Автопересчёт по курсу: 1 USD = {rate} UAH',
+    photoLabel: 'Фото продукта (необязательно)',
+    photoHint: 'JPEG, PNG или WebP до 5 МБ',
+    photoRemoveButton: 'Удалить фото',
+    photoInvalidType: 'Поддерживаются только изображения JPEG, PNG или WebP.',
+    photoTooLarge: 'Размер изображения не должен превышать 5 МБ.',
+    photoUploadError: 'Не удалось загрузить изображение. Проверьте настройки хранилища.',
     createError: 'Не удалось добавить продукт в приход.',
   },
   pagination: {

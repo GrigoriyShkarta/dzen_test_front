@@ -59,6 +59,16 @@ export const productsApi = baseApi.injectEndpoints({
       query: () => '/products/types',
       providesTags: [{ type: 'ProductTypes', id: 'LIST' }],
     }),
+    uploadProductImage: builder.mutation<
+      { url: string; publicId: string },
+      FormData
+    >({
+      query: (formData) => ({
+        url: '/products/upload-image',
+        method: 'POST',
+        body: formData,
+      }),
+    }),
     createProduct: builder.mutation<ProductDto, CreateProductPayload>({
       query: (body) => ({
         url: '/products',
@@ -94,6 +104,7 @@ export const productsApi = baseApi.injectEndpoints({
 export const {
   useGetProductsQuery,
   useGetProductTypesQuery,
+  useUploadProductImageMutation,
   useCreateProductMutation,
   useDeleteProductMutation,
 } = productsApi;

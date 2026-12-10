@@ -10,18 +10,18 @@ Full-featured inventory management web application built with **Next.js 16 (App 
 >
 > You can also register a new account on `/login`.
 
-- **Live Deployment:** _TBD (add deployed URL here)_
+- **Live Deployment:** https://dzen-test-front.vercel.app
 - **Video Walkthrough:** _TBD (add demo video URL here)_
 
 ## Routes & Features
 
 - `/login` — Sign in & registration with JWT access token (in memory) + `httpOnly` refresh cookie rotation, single-flight refresh, and cross-tab auth sync via `BroadcastChannel`.
-- `/orders` — **Dynamic SSR** orders list with creation/deletion (confirmation modal), product counts, dual date formats, `USD` & `UAH` totals, search, pagination, and closable `OrderDetailsPanel`.
-- `/products` — **Dynamic SSR** products list with type & specification filters, search, pagination, associated order navigation, and off-thread **Web Worker + WASM** inventory summary.
+- `/orders` — **Dynamic SSR** orders list with creation/deletion (confirmation modal), product creation with **client-side WebP/JPEG compression → Cloudinary photo upload**, product counts, dual date formats, `USD` & `UAH` totals, search, pagination, and closable `OrderDetailsPanel`.
+- `/products` — **Dynamic SSR** products list with uploaded photo thumbnails (with SVG fallback), type & specification filters, search, pagination, associated order navigation, and off-thread **Web Worker + WASM** inventory summary.
 - `/analytics` — KPI cards and interactive **Recharts** visualizations powered by GraphQL.
 - `/map` — Interactive **Leaflet** warehouse map with order/product statistics powered by GraphQL.
 - `/settings` — Profile management, password change, and session logout.
-- **TopMenu** — Real-time clock (`Intl.DateTimeFormat`), search input, `ru`/`en` i18n switcher, and real-time **Socket.IO active-tabs counter** (works even before login on `/login` and stays connected without flicker across 15-minute JWT refreshes via `auth:refresh`).
+- **TopMenu** — Real-time clock (`Intl.DateTimeFormat`), search input, `ru`/`en` i18n switcher, and real-time **Socket.IO active-tabs counter** (works even before login on `/login`, syncs immediately via `sessions:sync`, and stays connected without flicker across 15-minute JWT refreshes via `auth:refresh`).
 
 ## Architecture
 
@@ -31,7 +31,7 @@ Full-featured inventory management web application built with **Next.js 16 (App 
 - `src/components/ui/` — Reusable `ConfirmDeleteModal`, `Modal`, `Select`, `Pagination`, `Loader`, `ErrorState`, `EmptyState`, `PageTransition`, and SVG icons.
 - `src/features/` — Domain modules: `auth`, `orders`, `products`, `analytics`, `warehouses`.
 - `src/store/` — Redux store factory (`makeStore`), `baseApi` (REST + GraphQL + single-flight re-auth), `authSlice`, `uiSlice`, and typed hooks.
-- `src/lib/` — SSR helpers (`server-api.ts`), date/currency formatters, `graphql.ts`, singleton `socket.ts`, `i18n/`, `wasm/`, and `workers/`.
+- `src/lib/` — SSR helpers (`server-api.ts`), client image compression (`image-compress.ts`), date/currency formatters, `graphql.ts`, singleton `socket.ts`, `i18n/`, `wasm/`, and `workers/`.
 - `e2e/` — Functional UI end-to-end tests with **Playwright**.
 
 ## Date & Currency Formatting Policy
@@ -72,7 +72,7 @@ docker compose up --build
 Then seed the demo account once (not run automatically in production container startup):
 
 ```bash
-docker compose exec backend npx prisma db seed
+docker compose exec backend node dist-seed/seed.js
 ```
 
 Or build only the frontend image:

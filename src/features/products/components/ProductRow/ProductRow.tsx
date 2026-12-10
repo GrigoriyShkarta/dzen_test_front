@@ -3,8 +3,8 @@
 import {
   Button,
   DateStack,
-  DeviceThumbIcon,
   PriceStack,
+  ProductThumb,
   StatusDot,
   TrashIcon,
 } from '@/components/ui';
@@ -42,7 +42,11 @@ export function ProductRow({
       <StatusDot variant={getProductDotVariant(product.isNew)} />
 
       <div className={styles['product-row__thumb']}>
-        <DeviceThumbIcon type={product.type} />
+        <ProductThumb
+          photo={product.photo}
+          type={product.type}
+          title={product.title}
+        />
       </div>
 
       <div className={styles['product-row__identity']}>

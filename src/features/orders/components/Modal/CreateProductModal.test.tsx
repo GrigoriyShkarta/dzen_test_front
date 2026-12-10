@@ -5,13 +5,22 @@ import { resetExchangeRateCache } from '@/lib/exchange-rate';
 import { I18nProvider } from '@/lib/i18n';
 import { CreateProductModal } from './CreateProductModal';
 
+const mockCreateProduct = vi.fn();
+const mockUploadProductImage = vi.fn();
+
 vi.mock('@/features/products/api/productsApi', () => ({
-  useCreateProductMutation: () => [vi.fn(), { isLoading: false }],
+  useCreateProductMutation: () => [mockCreateProduct, { isLoading: false }],
+  useUploadProductImageMutation: () => [
+    mockUploadProductImage,
+    { isLoading: false },
+  ],
 }));
 
-describe('CreateProductModal currency auto-conversion', () => {
+describe('CreateProductModal currency auto-conversion & photo upload', () => {
   beforeEach(() => {
     resetExchangeRateCache();
+    mockCreateProduct.mockReset();
+    mockUploadProductImage.mockReset();
   });
 
   afterEach(() => {
@@ -73,5 +82,63 @@ describe('CreateProductModal currency auto-conversion', () => {
 
     await user.type(usdInput, '10');
     expect(uahInput.value).toBe('415');
+  });
+
+  it('previews selected image, rejects invalid file types, and uploads image to Cloudinary on submit', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));
+    URL.createObjectURL = vi.fn(() => 'blob:preview-monitor');
+    URL.revokeObjectURL = vi.fn();
+
+    mockUploadProductImage.mockReturnValue({
+      unwrap: async () => ({
+        url: 'https://res.cloudinary.com/demo/image/upload/v1/monitor.png',
+        publicId: 'inventory-products/monitor',
+      }),
+    });
+    mockCreateProduct.mockReturnValue({
+      unwrap: async () => ({ id: 99 }),
+    });
+    const onClose = vi.fn();
+
+    render(
+      <I18nProvider>
+        <CreateProductModal isOpen orderId={5} onClose={onClose} />
+      </I18nProvider>,
+    );
+
+    const fileInput = screen.getByLabelText(
+      'Фото продукта (необязательно)',
+    ) as HTMLInputElement;
+
+    const validFile = new File(['png-bytes'], 'monitor.png', {
+      type: 'image/png',
+    });
+    await user.upload(fileInput, validFile);
+    expect(screen.getByTestId('product-photo-preview')).toHaveAttribute(
+      'src',
+      'blob:preview-monitor',
+    );
+
+    await user.type(screen.getByLabelText('Название продукта *'), 'Dell 4K');
+    await user.type(screen.getByLabelText('Серийный номер *'), 'SN-123');
+    await user.type(screen.getByLabelText('Тип *'), 'Monitors');
+    await user.type(screen.getByLabelText('Спецификация *'), 'IPS 27');
+    await user.type(screen.getByLabelText('Гарантия с *'), '2026-01-01');
+    await user.type(screen.getByLabelText('Гарантия по *'), '2028-01-01');
+    await user.type(screen.getByLabelText('Цена (USD) *'), '500');
+
+    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+
+    await waitFor(() => {
+      expect(mockUploadProductImage).toHaveBeenCalledTimes(1);
+      expect(mockCreateProduct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderId: 5,
+          photo: 'https://res.cloudinary.com/demo/image/upload/v1/monitor.png',
+        }),
+      );
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

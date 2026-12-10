@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   FiChevronLeft,
   FiChevronRight,
@@ -119,14 +120,22 @@ export function ProductThumb({
   type?: string;
   title: string;
 }) {
-  if (photo && isSafeImageUrl(photo)) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const trimmedPhoto = photo?.trim() ?? '';
+
+  if (
+    trimmedPhoto &&
+    isSafeImageUrl(trimmedPhoto) &&
+    failedSrc !== trimmedPhoto
+  ) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={photo.trim()}
+        src={trimmedPhoto}
         alt={title}
         referrerPolicy="no-referrer"
         loading="lazy"
+        onError={() => setFailedSrc(trimmedPhoto)}
       />
     );
   }

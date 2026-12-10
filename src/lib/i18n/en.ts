@@ -198,6 +198,12 @@ export const enDictionary: Dictionary = {
     priceUahLabel: 'Price (UAH) *',
     exchangeRateNbuHint: 'Auto-converted at NBU rate: 1 USD = {rate} UAH',
     exchangeRateFallbackHint: 'Auto-converted at rate: 1 USD = {rate} UAH',
+    photoLabel: 'Product photo (optional)',
+    photoHint: 'JPEG, PNG, or WebP up to 5 MB',
+    photoRemoveButton: 'Remove photo',
+    photoInvalidType: 'Only JPEG, PNG, or WebP images are supported.',
+    photoTooLarge: 'Image size must not exceed 5 MB.',
+    photoUploadError: 'Failed to upload image. Check cloud storage configuration.',
     createError: 'Failed to add product to order.',
   },
   pagination: {

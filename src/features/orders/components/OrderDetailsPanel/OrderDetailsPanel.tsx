@@ -4,10 +4,10 @@ import { useEffect } from 'react';
 import {
   Button,
   CloseIcon,
-  DeviceThumbIcon,
   ErrorState,
   Loader,
   PlusIcon,
+  ProductThumb,
   StatusDot,
   TrashIcon,
 } from '@/components/ui';
@@ -114,7 +114,11 @@ export function OrderDetailsPanel({
                   <StatusDot variant={getProductDotVariant(product.isNew)} />
 
                   <div className={styles['order-details__item-thumb']}>
-                    <DeviceThumbIcon type={product.type} />
+                    <ProductThumb
+                      photo={product.photo}
+                      type={product.type}
+                      title={product.title}
+                    />
                   </div>
 
                   <div className={styles['order-details__item-info']}>
