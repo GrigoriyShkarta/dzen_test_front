@@ -11,7 +11,8 @@ Full-featured inventory management web application built with **Next.js 16 (App 
 > You can also register a new account on `/login`.
 
 - **Live Deployment:** https://dzen-test-front.vercel.app
-- **Video Walkthrough:** _TBD (add demo video URL here)_
+- **Video Walkthrough:** https://youtu.be/bfP2kWWTJr8
+- **Database Schema (MySQL Workbench):** located in the backend repository at [`database/schema.sql`](../dzen_test_back/database/schema.sql) (all 6 tables synchronized with Prisma; open in MySQL Workbench via *File → Import → Reverse Engineer MySQL Create Script*).
 
 ## Routes & Features
 
