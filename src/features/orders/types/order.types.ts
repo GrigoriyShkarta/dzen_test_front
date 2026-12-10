@@ -31,6 +31,7 @@ export interface CreateOrderPayload {
   title: string;
   description?: string;
   date?: string;
+  warehouseId: number;
 }
 
 export interface DeleteResultDto {

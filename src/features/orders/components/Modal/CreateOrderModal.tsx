@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { Button, Input, Modal, Textarea } from '@/components/ui';
+import { useForm, useWatch } from 'react-hook-form';
+import { Button, Input, Modal, Select, Textarea } from '@/components/ui';
 import { useCreateOrderMutation } from '@/features/orders/api/ordersApi';
 import {
   buildCreateOrderSchema,
   CreateOrderFormValues,
 } from '@/features/orders/schemas/order.schema';
+import { useGetWarehousesQuery } from '@/features/warehouses/api/warehousesApi';
 import { useI18n } from '@/lib/i18n';
 
 interface CreateOrderModalProps {
@@ -20,6 +21,9 @@ export function CreateOrderModal({ isOpen, onClose }: CreateOrderModalProps) {
   'use no memo';
   const { t } = useI18n();
   const [createOrder, { isLoading }] = useCreateOrderMutation();
+  const { data: warehouses = [] } = useGetWarehousesQuery(undefined, {
+    skip: !isOpen,
+  });
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const schema = useMemo(
@@ -31,6 +35,8 @@ export function CreateOrderModal({ isOpen, onClose }: CreateOrderModalProps) {
     register,
     handleSubmit,
     reset,
+    control,
+    setValue,
     formState: { errors },
   } = useForm<CreateOrderFormValues>({
     resolver: zodResolver(schema),
@@ -38,8 +44,18 @@ export function CreateOrderModal({ isOpen, onClose }: CreateOrderModalProps) {
       title: '',
       description: '',
       date: '',
+      warehouseId: '',
     },
   });
+
+  const selectedWarehouseId = useWatch({ control, name: 'warehouseId' }) ?? '';
+  const warehouseOptions = [
+    { value: '', label: t.orders.orderWarehousePlaceholder },
+    ...warehouses.map((warehouse) => ({
+      value: String(warehouse.id),
+      label: `${warehouse.city} — ${warehouse.name}`,
+    })),
+  ];
 
   const handleClose = () => {
     if (isLoading) return;
@@ -51,10 +67,12 @@ export function CreateOrderModal({ isOpen, onClose }: CreateOrderModalProps) {
   const onSubmit = async (values: CreateOrderFormValues) => {
     setSubmitError(null);
     try {
+      const warehouseId = Number.parseInt(values.warehouseId, 10);
       await createOrder({
         title: values.title,
         description: values.description?.trim() || undefined,
         date: values.date ? new Date(values.date).toISOString() : undefined,
+        warehouseId,
       }).unwrap();
       reset();
       onClose();
@@ -111,9 +129,33 @@ export function CreateOrderModal({ isOpen, onClose }: CreateOrderModalProps) {
         id="order-date"
         type="datetime-local"
         label={t.orders.orderDateLabel}
-        wrapperClassName="mb-2"
+        wrapperClassName="mb-3"
         {...register('date')}
       />
+
+      <div className="mb-2">
+        <label htmlFor="order-warehouse" className="form-label fw-semibold">
+          {t.orders.orderWarehouseLabel}
+        </label>
+        <Select
+          id="order-warehouse"
+          value={selectedWarehouseId}
+          options={warehouseOptions}
+          className={errors.warehouseId ? 'is-invalid' : undefined}
+          aria-invalid={errors.warehouseId ? true : undefined}
+          disabled={isLoading || warehouses.length === 0}
+          onChange={(event) =>
+            setValue('warehouseId', event.target.value, {
+              shouldValidate: true,
+            })
+          }
+        />
+        {errors.warehouseId && (
+          <div className="invalid-feedback d-block">
+            {errors.warehouseId.message}
+          </div>
+        )}
+      </div>
 
       {submitError && (
         <div className="alert alert-danger mt-3 mb-0 py-2 small" role="alert">

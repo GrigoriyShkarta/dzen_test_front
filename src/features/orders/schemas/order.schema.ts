@@ -14,6 +14,7 @@ export function buildCreateOrderSchema(
       .max(255, messages.max255Chars),
     description: z.string().max(2000, messages.max2000Chars).optional(),
     date: z.string().optional(),
+    warehouseId: z.string().trim().min(1, messages.warehouseRequired),
   });
 }
 

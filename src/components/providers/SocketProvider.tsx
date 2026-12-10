@@ -112,6 +112,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
           { type: 'Products', id: 'LIST' },
           { type: 'ProductTypes', id: 'LIST' },
           { type: 'Analytics', id: 'SUMMARY' },
+          { type: 'Warehouses', id: 'LIST' },
         ]),
       );
     };

@@ -60,7 +60,11 @@ export const ordersApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
-      invalidatesTags: [{ type: 'Orders', id: 'LIST' }],
+      invalidatesTags: [
+        { type: 'Orders', id: 'LIST' },
+        { type: 'Warehouses', id: 'LIST' },
+        { type: 'Analytics', id: 'SUMMARY' },
+      ],
     }),
     deleteOrder: builder.mutation<DeleteResultDto, number>({
       query: (id) => ({
@@ -71,6 +75,8 @@ export const ordersApi = baseApi.injectEndpoints({
         { type: 'Orders', id: 'LIST' },
         { type: 'Products', id: 'LIST' },
         { type: 'ProductTypes', id: 'LIST' },
+        { type: 'Warehouses', id: 'LIST' },
+        { type: 'Analytics', id: 'SUMMARY' },
       ],
     }),
   }),

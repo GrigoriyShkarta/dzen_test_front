@@ -18,10 +18,24 @@ export interface Dictionary {
     orders: string;
     products: string;
     analytics: string;
+    map: string;
     settings: string;
     settingsAriaLabel: string;
     logout: string;
     logoutAriaLabel: string;
+  };
+  map: {
+    pageTitle: string;
+    loading: string;
+    loadErrorTitle: string;
+    loadErrorMessage: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    listTitle: string;
+    ordersLabel: string;
+    productsLabel: string;
+    totalLabel: string;
+    mapAriaLabel: string;
   };
   analytics: {
     pageTitle: string;
@@ -135,6 +149,8 @@ export interface Dictionary {
     orderDescriptionLabel: string;
     orderDescriptionPlaceholder: string;
     orderDateLabel: string;
+    orderWarehouseLabel: string;
+    orderWarehousePlaceholder: string;
     createError: string;
   };
   orderDetails: {
@@ -193,6 +209,7 @@ export interface Dictionary {
   };
   validation: {
     orderTitleRequired: string;
+    warehouseRequired: string;
     minTwoChars: string;
     max255Chars: string;
     max2000Chars: string;

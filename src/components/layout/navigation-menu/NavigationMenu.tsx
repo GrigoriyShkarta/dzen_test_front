@@ -21,6 +21,7 @@ export function NavigationMenu() {
     { href: '/orders', label: t.nav.orders },
     { href: '/products', label: t.nav.products },
     { href: '/analytics', label: t.nav.analytics },
+    { href: '/map', label: t.nav.map },
     { href: '/settings', label: t.nav.settings },
   ];
 

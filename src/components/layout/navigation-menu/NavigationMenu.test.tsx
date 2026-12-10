@@ -42,6 +42,10 @@ describe('NavigationMenu', () => {
       'href',
       '/analytics',
     );
+    expect(screen.getByRole('link', { name: 'Карта' })).toHaveAttribute(
+      'href',
+      '/map',
+    );
 
     const settingsNavLink = screen.getByRole('link', { name: 'Настройки' });
     expect(settingsNavLink).toHaveAttribute('href', '/settings');
